@@ -27,17 +27,18 @@
        візьме запасні значення нижче і все одно запрацює.                 */
 
     var FALLBACK = {
-      v: 24,
+      v: 25,
       /* Номер самої цієї сторінки. Збільшуйте його ТІЛЬКИ тоді, коли
          змінюється index.html, — тоді старі сторінки з кешу Telegram
          перезавантажать себе самі. При звичайному оновленні даних
          чіпати не треба. */
-      page: 23,
+      page: 24,
       files: [
         "config.js",
         "tex.js",
         "nagolosy.js",
         "frazeologizmy.js",
+        "ukrmova.js",
         "daty.js",
         "personalii.js",
         "pamyatky.js",
@@ -164,7 +165,7 @@
         <span class="tile-icon">📖</span>
         <span class="tile-text">
           <span class="tile-title">Українська мова</span>
-          <span class="tile-sub">Наголоси · Фразеологізми</span>
+          <span class="tile-sub">Наголоси · Лексика · Правопис</span>
         </span>
         <span class="tile-arrow">›</span>
       </button>
@@ -301,7 +302,81 @@
         </span>
         <span class="tile-arrow">›</span>
       </button>
+      <button class="tile" data-go="ukr-lex">
+        <span class="tile-icon">🌐</span>
+        <span class="tile-text">
+          <span class="tile-title">Лексика і правопис</span>
+          <span class="tile-sub" id="cntUkr"></span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+      <button class="tile" data-go="ukr-gram">
+        <span class="tile-icon">🧩</span>
+        <span class="tile-text">
+          <span class="tile-title">Граматика</span>
+          <span class="tile-sub">Кличний, числівники, велика літера</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
     </nav>
+  </section>
+
+  <!-- ЕКРАН: ЛЕКСИКА І ПРАВОПИС -->
+  <section class="screen" data-screen="ukr-lex">
+    <header class="page-head">
+      <h2>Лексика і правопис</h2>
+      <p class="page-sub">Іншомовні слова, пароніми, культура мови</p>
+    </header>
+    <nav class="tiles" id="ukrBlocks"></nav>
+    <nav class="tiles">
+      <button class="tile" data-quiz="ukr-random">
+        <span class="tile-icon">🎲</span>
+        <span class="tile-text">
+          <span class="tile-title">Усе підряд</span>
+          <span class="tile-sub" id="cntUkrAll"></span>
+        </span>
+      </button>
+      <button class="tile" data-quiz="ukr-round">
+        <span class="tile-icon">⏱️</span>
+        <span class="tile-text">
+          <span class="tile-title">Раунд на 10 питань</span>
+          <span class="tile-sub">Із результатом у кінці</span>
+        </span>
+      </button>
+      <button class="tile" data-quiz="ukr-mistakes">
+        <span class="tile-icon">🔁</span>
+        <span class="tile-text">
+          <span class="tile-title">Робота над помилками</span>
+          <span class="tile-sub" id="cntUkrMistakes"></span>
+        </span>
+      </button>
+      <button class="tile tile-muted" data-go="ukr-list">
+        <span class="tile-icon">📋</span>
+        <span class="tile-text">
+          <span class="tile-title">Шпаргалка</span>
+          <span class="tile-sub">Усе списком</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+    </nav>
+  </section>
+
+  <!-- ЕКРАН: ГРАМАТИКА УКРАЇНСЬКОЇ -->
+  <section class="screen" data-screen="ukr-gram">
+    <header class="page-head">
+      <h2>Граматика</h2>
+      <p class="page-sub">Щоразу нові завдання</p>
+    </header>
+    <nav class="tiles" id="ukrGramTopics"></nav>
+  </section>
+
+  <!-- ЕКРАН: ШПАРГАЛКА З УКРАЇНСЬКОЇ -->
+  <section class="screen" data-screen="ukr-list">
+    <header class="page-head">
+      <h2>Лексика і правопис</h2>
+      <input type="search" id="ukrSearch" class="search" placeholder="Пошук за словом або значенням…" autocomplete="off">
+    </header>
+    <div class="list" id="ukrList"></div>
   </section>
 
   <!-- ЕКРАН: НАГОЛОСИ -->

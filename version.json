@@ -1,12 +1,13 @@
 {
   "_коментар": "Збільште v на одиницю після кожного оновлення файлів. Новий файл з даними допишіть у files — перед app.js.",
-  "v": 24,
-  "page": 23,
+  "v": 25,
+  "page": 24,
   "files": [
     "config.js",
     "tex.js",
     "nagolosy.js",
     "frazeologizmy.js",
+    "ukrmova.js",
     "daty.js",
     "personalii.js",
     "pamyatky.js",
