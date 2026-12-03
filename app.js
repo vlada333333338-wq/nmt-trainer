@@ -1671,35 +1671,35 @@
       '<div class="stat"><span class="stat-num">' + pct + '%</span><span class="stat-lbl">правильних</span></div>' +
       '<div class="stat"><span class="stat-num">' + s.bestStreak + '</span><span class="stat-lbl">рекорд 🔥</span></div>';
 
-    document.getElementById("cntNagolosy").textContent = NAGOLOSY.length + " " + plural(NAGOLOSY.length, "слово", "слова", "слів");
-    document.getElementById("cntFrazeo").textContent = FRAZEO.length + " " + plural(FRAZEO.length, "вираз", "вирази", "виразів");
-    document.getElementById("cntDaty").textContent = DATY.length + " дат · " + DATY_T.length + " тем";
+    setText("cntNagolosy", NAGOLOSY.length + " " + plural(NAGOLOSY.length, "слово", "слова", "слів"));
+    setText("cntFrazeo", FRAZEO.length + " " + plural(FRAZEO.length, "вираз", "вирази", "виразів"));
+    setText("cntDaty", DATY.length + " дат · " + DATY_T.length + " тем");
 
-    document.getElementById("cntPer").textContent =
-      PERSON.length + " " + plural(PERSON.length, "постать", "постаті", "постатей");
-    document.getElementById("cntPam").textContent =
-      PAMYATKY.length + " " + plural(PAMYATKY.length, "пам'ятка", "пам'ятки", "пам'яток");
+    setText("cntPer",
+      PERSON.length + " " + plural(PERSON.length, "постать", "постаті", "постатей"));
+    setText("cntPam",
+      PAMYATKY.length + " " + plural(PAMYATKY.length, "пам'ятка", "пам'ятки", "пам'яток"));
 
-    document.getElementById("cntFml").textContent =
+    setText("cntFml",
       FORMULY.length + " " + plural(FORMULY.length, "формула", "формули", "формул") +
-      " · " + FML_T.length + " " + plural(FML_T.length, "тема", "теми", "тем");
+      " · " + FML_T.length + " " + plural(FML_T.length, "тема", "теми", "тем"));
 
-    document.getElementById("cntDsl").textContent =
+    setText("cntDsl",
       DSL.length + " " + plural(DSL.length, "дієслово", "дієслова", "дієслів") +
-      " · " + DSL_G.length + " " + plural(DSL_G.length, "група", "групи", "груп");
+      " · " + DSL_G.length + " " + plural(DSL_G.length, "група", "групи", "груп"));
 
-    document.getElementById("cntPhr").textContent =
-      PHR.length + " " + plural(PHR.length, "вираз", "вирази", "виразів");
-    document.getElementById("cntIdi").textContent =
-      IDI.length + " " + plural(IDI.length, "вираз", "вирази", "виразів");
+    setText("cntPhr",
+      PHR.length + " " + plural(PHR.length, "вираз", "вирази", "виразів"));
+    setText("cntIdi",
+      IDI.length + " " + plural(IDI.length, "вираз", "вирази", "виразів"));
 
-    document.getElementById("cntBio").textContent =
+    setText("cntBio",
       BIO.length + " " + plural(BIO.length, "термін", "терміни", "термінів") +
-      " · " + BIO_B.length + " " + plural(BIO_B.length, "блок", "блоки", "блоків");
+      " · " + BIO_B.length + " " + plural(BIO_B.length, "блок", "блоки", "блоків"));
 
-    document.getElementById("cntGeo").textContent =
+    setText("cntGeo",
       GEO.length + " " + plural(GEO.length, "\u043f\u043e\u0437\u0438\u0446\u0456\u044f", "\u043f\u043e\u0437\u0438\u0446\u0456\u0457", "\u043f\u043e\u0437\u0438\u0446\u0456\u0439") +
-      " \u00b7 " + GEO_B.length + " " + plural(GEO_B.length, "\u0431\u043b\u043e\u043a", "\u0431\u043b\u043e\u043a\u0438", "\u0431\u043b\u043e\u043a\u0456\u0432");
+      " \u00b7 " + GEO_B.length + " " + plural(GEO_B.length, "\u0431\u043b\u043e\u043a", "\u0431\u043b\u043e\u043a\u0438", "\u0431\u043b\u043e\u043a\u0456\u0432"));
 
     var M = Store.state.mistakes;
     setMistakeLabel("cntNagMistakes", M.nag.length, "слово", "слова", "слів");
@@ -1712,6 +1712,20 @@
     setMistakeLabel("cntIdiMistakes", (M.idi || []).length, "вираз", "вирази", "виразів");
     setMistakeLabel("cntBioMistakes", (M.bio || []).length, "термін", "терміни", "термінів");
     setMistakeLabel("cntGeoMistakes", (M.geo || []).length, "позиція", "позиції", "позицій");
+  }
+
+  // Telegram тримає index.html у кеші довго, тому новий app.js може
+  // зустрітися зі старою сторінкою, де ще немає потрібного елемента.
+  // Раніше це валило весь застосунок — білий екран замість тренажера.
+  // Тепер відсутній елемент просто не заповнюється.
+  function setText(id, value) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = value;
+  }
+
+  function onInput(id, fn) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener("input", fn);
   }
 
   function setMistakeLabel(id, n, one, few, many) {
@@ -1963,6 +1977,7 @@
 
   function renderBioBlocks() {
     var box = document.getElementById("bioBlocks");
+    if (!box) return;
     box.innerHTML = "";
 
     BIO_B.forEach(function (bl) {
@@ -1987,6 +2002,7 @@
 
   function renderBioList(filter) {
     var box = document.getElementById("bioList");
+    if (!box) return;
     var f = (filter || "").trim().toLowerCase();
     box.innerHTML = "";
 
@@ -2030,6 +2046,7 @@
 
   function renderGeoBlocks() {
     var box = document.getElementById("geoBlocks");
+    if (!box) return;
     box.innerHTML = "";
 
     GEO_B.forEach(function (bl) {
@@ -2054,6 +2071,7 @@
 
   function renderGeoZadTopics() {
     var box = document.getElementById("geoZadTopics");
+    if (!box) return;
     box.innerHTML = "";
     if (!GEO_Z) return;
 
@@ -2090,6 +2108,7 @@
 
   function renderGeoList(filter) {
     var box = document.getElementById("geoList");
+    if (!box) return;
     var f = (filter || "").trim().toLowerCase();
     box.innerHTML = "";
 
@@ -2603,21 +2622,11 @@
     document.getElementById("fmlSearch").addEventListener("input", function (e) {
       renderFmlList(e.target.value);
     });
-    document.getElementById("dslSearch").addEventListener("input", function (e) {
-      renderDslList(e.target.value);
-    });
-    document.getElementById("phrSearch").addEventListener("input", function (e) {
-      renderPhrList(e.target.value);
-    });
-    document.getElementById("idiSearch").addEventListener("input", function (e) {
-      renderIdiList(e.target.value);
-    });
-    document.getElementById("bioSearch").addEventListener("input", function (e) {
-      renderBioList(e.target.value);
-    });
-    document.getElementById("geoSearch").addEventListener("input", function (e) {
-      renderGeoList(e.target.value);
-    });
+    onInput("dslSearch", function (e) { renderDslList(e.target.value); });
+    onInput("phrSearch", function (e) { renderPhrList(e.target.value); });
+    onInput("idiSearch", function (e) { renderIdiList(e.target.value); });
+    onInput("bioSearch", function (e) { renderBioList(e.target.value); });
+    onInput("geoSearch", function (e) { renderGeoList(e.target.value); });
 
     bindWheels();
 

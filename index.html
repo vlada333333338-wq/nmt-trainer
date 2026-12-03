@@ -27,7 +27,7 @@
        візьме запасні значення нижче і все одно запрацює.                 */
 
     var FALLBACK = {
-      v: 15,
+      v: 16,
       files: [
         "config.js",
         "tex.js",
@@ -87,6 +87,19 @@
             var got = JSON.parse(x.responseText);
             if (got && got.v) cfg = got;
           } catch (e) { /* зіпсований файл — беремо запасні значення */ }
+
+          /* Ця сторінка могла прийти зі сховища Telegram і бути старою. Якщо
+             version.json каже про новішу версію, ніж записано тут, — значить
+             саме так і сталося. Перезавантажуємо себе за адресою з випадковим
+             хвостиком: її в кеші немає, тож прийде свіжий файл.
+
+             Хвостик лишається в адресі, тому вдруге ця умова не спрацює і
+             зациклитися неможливо. */
+          if (cfg.v > FALLBACK.v && location.search.indexOf("r=") < 0) {
+            location.replace(location.pathname + "?r=" + Date.now());
+            return;
+          }
+
           boot(cfg);
         };
         x.onerror = function () { clearTimeout(timer); boot(FALLBACK); };
