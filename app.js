@@ -62,6 +62,10 @@
   var NIM_B    = window.DATA_NIM_BLOKY  || [];
   var NIM_O    = window.DATA_NIM_ONLY   || {};
   var NIM_G    = window.NIM_GRAMATYKA   || null;
+  var ISP      = window.DATA_ISP        || [];
+  var ISP_B    = window.DATA_ISP_BLOKY  || [];
+  var ISP_O    = window.DATA_ISP_ONLY   || {};
+  var ISP_G    = window.ISP_GRAMATYKA   || null;
   var TX       = window.TeX || { render: function (s) { return esc(s); } };
 
   // Дати розкладаємо в один плоский список, щоб мати наскрізні номери
@@ -83,13 +87,13 @@
     //   letters — завжди літери
     //   words   — завжди ціле слово з виділеною голосною
     opts: { nagMode: "auto" },
-    mistakes: { nag: [], frz: [], dat: [], per: [], pam: [], fml: [], eng: [], phr: [], idi: [], bio: [], geo: [], lit: [], fiz: [], him: [], nim: [] },
+    mistakes: { nag: [], frz: [], dat: [], per: [], pam: [], fml: [], eng: [], phr: [], idi: [], bio: [], geo: [], lit: [], fiz: [], him: [], nim: [], isp: [] },
     stats: { answered: 0, correct: 0, bestStreak: 0 }
   };
 
   // Хмара Telegram дозволяє максимум 4096 символів на один ключ, тому прогрес
   // розкладаємо по окремих ключах: налаштування + список помилок кожного розділу.
-  var CLOUD_BUCKETS = ["nag", "frz", "dat", "per", "pam", "fml", "eng", "phr", "idi", "bio", "geo", "lit", "fiz", "him", "nim"];
+  var CLOUD_BUCKETS = ["nag", "frz", "dat", "per", "pam", "fml", "eng", "phr", "idi", "bio", "geo", "lit", "fiz", "him", "nim", "isp"];
   var MAX_MISTAKES = 300;   // із запасом уміщається в 4096 символів
 
   var Store = {
@@ -1536,6 +1540,40 @@
                             { text: "—", correct: false }, { text: "—", correct: false }] };
   }
 
+  /* ---------- ІСПАНСЬКА ---------- */
+
+  var SET_ISP = makeSet(ISP, ISP_B, {
+    verb: "Які дві форми минулого?",
+    rod:  "Якого роду це слово?",
+    pry:  "Який прийменник?",
+    vyr:  "Що означає вираз?",
+    dru:  "Що насправді означає слово?"
+  }, {
+    verb: "Яке це дієслово?",
+    rod:  "Яке з цих слів такого роду?",
+    pry:  "Де потрібен цей прийменник?",
+    vyr:  "Який це вираз?",
+    dru:  "Яке слово це означає?"
+  }, ISP_O);
+
+  function makeIspQuestion(idx, depth) { return makeSetQuestion(SET_ISP, idx, depth); }
+
+  function ispGramGens(topicId) {
+    if (!ISP_G) return [];
+    if (topicId === "all") return ISP_G.all;
+    for (var i = 0; i < ISP_G.topics.length; i++) {
+      if (ISP_G.topics[i].id === topicId) return ISP_G.topics[i].gens;
+    }
+    return ISP_G.all;
+  }
+
+  function makeIspGramQuestion(topicId) {
+    var q = ISP_G ? ISP_G.makeFrom(ispGramGens(topicId)) : null;
+    return q || { key: "ig", label: "Питання не склалося", text: "Спробуй ще раз.",
+                  options: [{ text: "Далі", correct: true }, { text: "—", correct: false },
+                            { text: "—", correct: false }, { text: "—", correct: false }] };
+  }
+
   function makeHimZadQuestion(topicId) {
     var q = HIM_Z ? HIM_Z.makeFrom(himZadGens(topicId)) : null;
     return q || { key: "hz", label: "Задача не склалася", text: "Спробуй ще раз.",
@@ -1971,6 +2009,10 @@
       NIM.length + " " + plural(NIM.length, "позиція", "позиції", "позицій") +
       " · " + NIM_B.length + " " + plural(NIM_B.length, "блок", "блоки", "блоків"));
 
+    setText("cntIsp",
+      ISP.length + " " + plural(ISP.length, "позиція", "позиції", "позицій") +
+      " · " + ISP_B.length + " " + plural(ISP_B.length, "блок", "блоки", "блоків"));
+
     var M = Store.state.mistakes;
     setMistakeLabel("cntNagMistakes", M.nag.length, "слово", "слова", "слів");
     setMistakeLabel("cntFrzMistakes", M.frz.length, "вираз", "вирази", "виразів");
@@ -1986,6 +2028,7 @@
     setMistakeLabel("cntFizMistakes", (M.fiz || []).length, "питання", "питання", "питань");
     setMistakeLabel("cntHimMistakes", (M.him || []).length, "позиція", "позиції", "позицій");
     setMistakeLabel("cntNimMistakes", (M.nim || []).length, "позиція", "позиції", "позицій");
+    setMistakeLabel("cntIspMistakes", (M.isp || []).length, "позиція", "позиції", "позицій");
   }
 
   // Telegram тримає index.html у кеші довго, тому новий app.js може
@@ -2348,17 +2391,25 @@
 
   function renderNimList(filter) { renderSetList(SET_NIM, "nimList", filter); }
 
-  function renderNimGramTopics() {
-    if (!NIM_G) return;
-    renderTopicTiles("nimGramTopics", NIM_G.topics, null,
+  function renderIspBlocks() {
+    renderSetBlocks(SET_ISP, "ispBlocks", "isp", makeIspQuestion);
+  }
+
+  function renderIspList(filter) { renderSetList(SET_ISP, "ispList", filter); }
+
+  // Граматика німецької та іспанської влаштована однаково: теми, «усе
+  // підряд» і раунд на 10 питань. Тому малює їх одна функція.
+  function renderLangGram(gram, boxId, mode, make) {
+    if (!gram) return;
+    renderTopicTiles(boxId, gram.topics, null,
       function () { return "Завдання без кінця"; },
       function (t) {
-        startQuiz({ mode: "nim", make: makeNimGramQuestion, pool: [t.id],
+        startQuiz({ mode: mode, make: make, pool: [t.id],
                     generated: true, endless: true });
       });
-    var box = document.getElementById("nimGramTopics");
+    var box = document.getElementById(boxId);
     if (!box) return;
-    var ids = NIM_G.topics.map(function (t) { return t.id; });
+    var ids = gram.topics.map(function (t) { return t.id; });
 
     var all = document.createElement("button");
     all.className = "tile";
@@ -2369,8 +2420,7 @@
       '<span class="tile-sub">Завдання з усіх тем</span></span>';
     all.addEventListener("click", function () {
       haptic("tap");
-      startQuiz({ mode: "nim", make: makeNimGramQuestion, pool: ["all"],
-                  generated: true, endless: true });
+      startQuiz({ mode: mode, make: make, pool: ["all"], generated: true, endless: true });
     });
     box.appendChild(all);
 
@@ -2383,11 +2433,19 @@
       '<span class="tile-sub">Із результатом у кінці</span></span>';
     round.addEventListener("click", function () {
       haptic("tap");
-      startQuiz({ mode: "nim", make: makeNimGramQuestion, pool: ids,
-                  generated: true, limit: 10 });
+      startQuiz({ mode: mode, make: make, pool: ids, generated: true, limit: 10 });
     });
     box.appendChild(round);
   }
+
+  function renderIspGramTopics() {
+    renderLangGram(ISP_G, "ispGramTopics", "isp", makeIspGramQuestion);
+  }
+
+  function renderNimGramTopics() {
+    renderLangGram(NIM_G, "nimGramTopics", "nim", makeNimGramQuestion);
+  }
+
 
   function renderHimZadTopics() {
     if (!HIM_Z) return;
@@ -2868,6 +2926,9 @@
       if (target === "nimetska") renderNimBlocks();
       if (target === "nim-gram") renderNimGramTopics();
       if (target === "nim-list") renderNimList("");
+      if (target === "ispanska") renderIspBlocks();
+      if (target === "isp-gram") renderIspGramTopics();
+      if (target === "isp-list") renderIspList("");
         if (target === "settings") renderSettings();
         go(target);
       });
@@ -2996,6 +3057,14 @@
             if (!(Store.state.mistakes.nim || []).length) { alert("Помилок поки немає — спершу потренуйся."); return; }
             startQuiz({ mode: "nim", make: makeNimQuestion, pool: Store.state.mistakes.nim.slice() }); break;
 
+          case "isp-random":
+            startQuiz({ mode: "isp", make: makeIspQuestion, pool: all(ISP), endless: true }); break;
+          case "isp-round":
+            startQuiz({ mode: "isp", make: makeIspQuestion, pool: all(ISP), limit: 10 }); break;
+          case "isp-mistakes":
+            if (!(Store.state.mistakes.isp || []).length) { alert("Помилок поки немає — спершу потренуйся."); return; }
+            startQuiz({ mode: "isp", make: makeIspQuestion, pool: Store.state.mistakes.isp.slice() }); break;
+
           case "gph-round":
             startQuiz({
               mode: "gph", make: makeGraphQuestion,
@@ -3051,6 +3120,7 @@
     onInput("fizSearch", function (e) { renderFizList(e.target.value); });
     onInput("himSearch", function (e) { renderHimList(e.target.value); });
     onInput("nimSearch", function (e) { renderNimList(e.target.value); });
+    onInput("ispSearch", function (e) { renderIspList(e.target.value); });
 
     bindWheels();
 

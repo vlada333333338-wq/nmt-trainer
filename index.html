@@ -27,12 +27,12 @@
        візьме запасні значення нижче і все одно запрацює.                 */
 
     var FALLBACK = {
-      v: 22,
+      v: 23,
       /* Номер самої цієї сторінки. Збільшуйте його ТІЛЬКИ тоді, коли
          змінюється index.html, — тоді старі сторінки з кешу Telegram
          перезавантажать себе самі. При звичайному оновленні даних
          чіпати не треба. */
-      page: 21,
+      page: 22,
       files: [
         "config.js",
         "tex.js",
@@ -53,6 +53,7 @@
         "fizyka.js",
         "himiya.js",
         "nimetska.js",
+        "ispanska.js",
         "app.js"
       ]
     };
@@ -244,6 +245,15 @@
         <span class="tile-text">
           <span class="tile-title">Німецька мова</span>
           <span class="tile-sub">Дієслова · Відмінки · Граматика</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+
+      <button class="tile" data-go="ispanska">
+        <span class="tile-icon">🇪🇸</span>
+        <span class="tile-text">
+          <span class="tile-title">Іспанська мова</span>
+          <span class="tile-sub">Дієслова · ser/estar · Граматика</span>
         </span>
         <span class="tile-arrow">›</span>
       </button>
@@ -1250,6 +1260,72 @@
       <input type="search" id="nimSearch" class="search" placeholder="Пошук за словом або перекладом…" autocomplete="off">
     </header>
     <div class="list" id="nimList"></div>
+  </section>
+
+  <!-- ЕКРАН: ІСПАНСЬКА -->
+  <section class="screen" data-screen="ispanska">
+    <header class="page-head">
+      <h2>Іспанська мова</h2>
+      <p class="page-sub">Рівень B1 — як на НМТ</p>
+    </header>
+    <nav class="tiles" id="ispBlocks"></nav>
+    <nav class="tiles">
+      <button class="tile" data-go="isp-gram">
+        <span class="tile-icon">🧩</span>
+        <span class="tile-text">
+          <span class="tile-title">Граматика</span>
+          <span class="tile-sub">ser/estar, por/para, subjuntivo</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+      <button class="tile" data-quiz="isp-random">
+        <span class="tile-icon">🎲</span>
+        <span class="tile-text">
+          <span class="tile-title">Усе підряд</span>
+          <span class="tile-sub" id="cntIsp"></span>
+        </span>
+      </button>
+      <button class="tile" data-quiz="isp-round">
+        <span class="tile-icon">⏱️</span>
+        <span class="tile-text">
+          <span class="tile-title">Раунд на 10 питань</span>
+          <span class="tile-sub">Із результатом у кінці</span>
+        </span>
+      </button>
+      <button class="tile" data-quiz="isp-mistakes">
+        <span class="tile-icon">🔁</span>
+        <span class="tile-text">
+          <span class="tile-title">Робота над помилками</span>
+          <span class="tile-sub" id="cntIspMistakes"></span>
+        </span>
+      </button>
+      <button class="tile tile-muted" data-go="isp-list">
+        <span class="tile-icon">📋</span>
+        <span class="tile-text">
+          <span class="tile-title">Шпаргалка</span>
+          <span class="tile-sub">Усе списком</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+    </nav>
+  </section>
+
+  <!-- ЕКРАН: ГРАМАТИКА ІСПАНСЬКОЇ -->
+  <section class="screen" data-screen="isp-gram">
+    <header class="page-head">
+      <h2>Граматика</h2>
+      <p class="page-sub">Щоразу нові речення</p>
+    </header>
+    <nav class="tiles" id="ispGramTopics"></nav>
+  </section>
+
+  <!-- ЕКРАН: ШПАРГАЛКА З ІСПАНСЬКОЇ -->
+  <section class="screen" data-screen="isp-list">
+    <header class="page-head">
+      <h2>Іспанська мова</h2>
+      <input type="search" id="ispSearch" class="search" placeholder="Пошук за словом або перекладом…" autocomplete="off">
+    </header>
+    <div class="list" id="ispList"></div>
   </section>
 
   <!-- ЕКРАН: ГРАМАТИКА -->
