@@ -27,12 +27,12 @@
        візьме запасні значення нижче і все одно запрацює.                 */
 
     var FALLBACK = {
-      v: 21,
+      v: 22,
       /* Номер самої цієї сторінки. Збільшуйте його ТІЛЬКИ тоді, коли
          змінюється index.html, — тоді старі сторінки з кешу Telegram
          перезавантажать себе самі. При звичайному оновленні даних
          чіпати не треба. */
-      page: 20,
+      page: 21,
       files: [
         "config.js",
         "tex.js",
@@ -52,6 +52,7 @@
         "literatura.js",
         "fizyka.js",
         "himiya.js",
+        "nimetska.js",
         "app.js"
       ]
     };
@@ -234,6 +235,15 @@
         <span class="tile-text">
           <span class="tile-title">Хімія</span>
           <span class="tile-sub">Елементи · Формули · Задачі</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+
+      <button class="tile" data-go="nimetska">
+        <span class="tile-icon">🇩🇪</span>
+        <span class="tile-text">
+          <span class="tile-title">Німецька мова</span>
+          <span class="tile-sub">Дієслова · Відмінки · Граматика</span>
         </span>
         <span class="tile-arrow">›</span>
       </button>
@@ -1174,6 +1184,72 @@
       <input type="search" id="himSearch" class="search" placeholder="Пошук за назвою або формулою…" autocomplete="off">
     </header>
     <div class="list" id="himList"></div>
+  </section>
+
+  <!-- ЕКРАН: НІМЕЦЬКА -->
+  <section class="screen" data-screen="nimetska">
+    <header class="page-head">
+      <h2>Німецька мова</h2>
+      <p class="page-sub">Рівень B1 — як на НМТ</p>
+    </header>
+    <nav class="tiles" id="nimBlocks"></nav>
+    <nav class="tiles">
+      <button class="tile" data-go="nim-gram">
+        <span class="tile-icon">🧩</span>
+        <span class="tile-text">
+          <span class="tile-title">Граматика</span>
+          <span class="tile-sub">Perfekt, відмінки, порядок слів</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+      <button class="tile" data-quiz="nim-random">
+        <span class="tile-icon">🎲</span>
+        <span class="tile-text">
+          <span class="tile-title">Усе підряд</span>
+          <span class="tile-sub" id="cntNim"></span>
+        </span>
+      </button>
+      <button class="tile" data-quiz="nim-round">
+        <span class="tile-icon">⏱️</span>
+        <span class="tile-text">
+          <span class="tile-title">Раунд на 10 питань</span>
+          <span class="tile-sub">Із результатом у кінці</span>
+        </span>
+      </button>
+      <button class="tile" data-quiz="nim-mistakes">
+        <span class="tile-icon">🔁</span>
+        <span class="tile-text">
+          <span class="tile-title">Робота над помилками</span>
+          <span class="tile-sub" id="cntNimMistakes"></span>
+        </span>
+      </button>
+      <button class="tile tile-muted" data-go="nim-list">
+        <span class="tile-icon">📋</span>
+        <span class="tile-text">
+          <span class="tile-title">Шпаргалка</span>
+          <span class="tile-sub">Усе списком</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+    </nav>
+  </section>
+
+  <!-- ЕКРАН: ГРАМАТИКА НІМЕЦЬКОЇ -->
+  <section class="screen" data-screen="nim-gram">
+    <header class="page-head">
+      <h2>Граматика</h2>
+      <p class="page-sub">Щоразу нові речення</p>
+    </header>
+    <nav class="tiles" id="nimGramTopics"></nav>
+  </section>
+
+  <!-- ЕКРАН: ШПАРГАЛКА З НІМЕЦЬКОЇ -->
+  <section class="screen" data-screen="nim-list">
+    <header class="page-head">
+      <h2>Німецька мова</h2>
+      <input type="search" id="nimSearch" class="search" placeholder="Пошук за словом або перекладом…" autocomplete="off">
+    </header>
+    <div class="list" id="nimList"></div>
   </section>
 
   <!-- ЕКРАН: ГРАМАТИКА -->

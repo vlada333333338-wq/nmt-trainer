@@ -58,6 +58,10 @@
   var HIM      = window.DATA_HIM        || [];
   var HIM_B    = window.DATA_HIM_BLOKY  || [];
   var HIM_Z    = window.HIM_ZADACHI     || null;
+  var NIM      = window.DATA_NIM        || [];
+  var NIM_B    = window.DATA_NIM_BLOKY  || [];
+  var NIM_O    = window.DATA_NIM_ONLY   || {};
+  var NIM_G    = window.NIM_GRAMATYKA   || null;
   var TX       = window.TeX || { render: function (s) { return esc(s); } };
 
   // Дати розкладаємо в один плоский список, щоб мати наскрізні номери
@@ -79,13 +83,13 @@
     //   letters — завжди літери
     //   words   — завжди ціле слово з виділеною голосною
     opts: { nagMode: "auto" },
-    mistakes: { nag: [], frz: [], dat: [], per: [], pam: [], fml: [], eng: [], phr: [], idi: [], bio: [], geo: [], lit: [], fiz: [], him: [] },
+    mistakes: { nag: [], frz: [], dat: [], per: [], pam: [], fml: [], eng: [], phr: [], idi: [], bio: [], geo: [], lit: [], fiz: [], him: [], nim: [] },
     stats: { answered: 0, correct: 0, bestStreak: 0 }
   };
 
   // Хмара Telegram дозволяє максимум 4096 символів на один ключ, тому прогрес
   // розкладаємо по окремих ключах: налаштування + список помилок кожного розділу.
-  var CLOUD_BUCKETS = ["nag", "frz", "dat", "per", "pam", "fml", "eng", "phr", "idi", "bio", "geo", "lit", "fiz", "him"];
+  var CLOUD_BUCKETS = ["nag", "frz", "dat", "per", "pam", "fml", "eng", "phr", "idi", "bio", "geo", "lit", "fiz", "him", "nim"];
   var MAX_MISTAKES = 300;   // із запасом уміщається в 4096 символів
 
   var Store = {
@@ -1262,8 +1266,12 @@
        t  — примітка, показується після відповіді
        d  — власні відволікачі, якщо добрати їх нізвідки                 */
 
-  function makeSet(data, bloky, nf, fn) {
-    return { data: data, bloky: bloky, nf: nf, fn: fn };
+  // only — для блоків, де питання має сенс лише в один бік. Наприклад рід
+  // іменника: артиклів усього три, тож «який артикль у слова Haus» дало б
+  // три варіанти замість чотирьох. Зате «яке з цих слів жіночого роду»
+  // працює чудово — варіантами стають самі слова.
+  function makeSet(data, bloky, nf, fn, only) {
+    return { data: data, bloky: bloky, nf: nf, fn: fn, only: only || {} };
   }
 
   function setPool(set, b) {
@@ -1300,9 +1308,10 @@
     // запис: інакше правильних відповідей було б дві. Саме тому в літературі
     // не питають «який твір написав Шевченко» — їх там п'ять.
     var sameF = setPool(set, it.b).filter(function (x) { return x !== it && x.f === it.f; });
-    var toName = !sameF.length;
+    var forced = set.only[it.b];
+    var toName = forced ? forced === "fn" : !sameF.length;
 
-    if (toName && d < 6 && Math.random() < 0.45) {
+    if (toName && (forced || d < 6) && (forced || Math.random() < 0.45)) {
       var o2 = buildOpts(it.n, setOthers(set, it, "n", 3, { notSame: "f", group: setGroup }));
       if (!o2) return makeSetQuestion(set, idx, d + 1);
       return { key: idx, label: set.fn[it.b] || "Що це?", text: it.f, options: o2,
@@ -1491,6 +1500,40 @@
       if (HIM_Z.topics[i].id === topicId) return HIM_Z.topics[i].gens;
     }
     return HIM_Z.all;
+  }
+
+  /* ---------- НІМЕЦЬКА ---------- */
+
+  var SET_NIM = makeSet(NIM, NIM_B, {
+    verb: "Які дві інші форми?",
+    rod:  "Якого роду це слово?",
+    mno:  "Яка форма множини?",
+    pry:  "З яким відмінком?",
+    vyr:  "Що означає вираз?"
+  }, {
+    verb: "Яке це дієслово?",
+    rod:  "Яке з цих слів такого роду?",
+    mno:  "Від якого слова ця множина?",
+    pry:  "Який прийменник вимагає цього відмінка?",
+    vyr:  "Який це вираз?"
+  }, NIM_O);
+
+  function makeNimQuestion(idx, depth) { return makeSetQuestion(SET_NIM, idx, depth); }
+
+  function nimGramGens(topicId) {
+    if (!NIM_G) return [];
+    if (topicId === "all") return NIM_G.all;
+    for (var i = 0; i < NIM_G.topics.length; i++) {
+      if (NIM_G.topics[i].id === topicId) return NIM_G.topics[i].gens;
+    }
+    return NIM_G.all;
+  }
+
+  function makeNimGramQuestion(topicId) {
+    var q = NIM_G ? NIM_G.makeFrom(nimGramGens(topicId)) : null;
+    return q || { key: "ng", label: "Питання не склалося", text: "Спробуй ще раз.",
+                  options: [{ text: "Далі", correct: true }, { text: "—", correct: false },
+                            { text: "—", correct: false }, { text: "—", correct: false }] };
   }
 
   function makeHimZadQuestion(topicId) {
@@ -1924,6 +1967,10 @@
       HIM.length + " " + plural(HIM.length, "позиція", "позиції", "позицій") +
       " · " + HIM_B.length + " " + plural(HIM_B.length, "блок", "блоки", "блоків"));
 
+    setText("cntNim",
+      NIM.length + " " + plural(NIM.length, "позиція", "позиції", "позицій") +
+      " · " + NIM_B.length + " " + plural(NIM_B.length, "блок", "блоки", "блоків"));
+
     var M = Store.state.mistakes;
     setMistakeLabel("cntNagMistakes", M.nag.length, "слово", "слова", "слів");
     setMistakeLabel("cntFrzMistakes", M.frz.length, "вираз", "вирази", "виразів");
@@ -1938,6 +1985,7 @@
     setMistakeLabel("cntLitMistakes", (M.lit || []).length, "позиція", "позиції", "позицій");
     setMistakeLabel("cntFizMistakes", (M.fiz || []).length, "питання", "питання", "питань");
     setMistakeLabel("cntHimMistakes", (M.him || []).length, "позиція", "позиції", "позицій");
+    setMistakeLabel("cntNimMistakes", (M.nim || []).length, "позиція", "позиції", "позицій");
   }
 
   // Telegram тримає index.html у кеші довго, тому новий app.js може
@@ -2293,6 +2341,53 @@
   }
 
   function renderHimList(filter) { renderSetList(SET_HIM, "himList", filter); }
+
+  function renderNimBlocks() {
+    renderSetBlocks(SET_NIM, "nimBlocks", "nim", makeNimQuestion);
+  }
+
+  function renderNimList(filter) { renderSetList(SET_NIM, "nimList", filter); }
+
+  function renderNimGramTopics() {
+    if (!NIM_G) return;
+    renderTopicTiles("nimGramTopics", NIM_G.topics, null,
+      function () { return "Завдання без кінця"; },
+      function (t) {
+        startQuiz({ mode: "nim", make: makeNimGramQuestion, pool: [t.id],
+                    generated: true, endless: true });
+      });
+    var box = document.getElementById("nimGramTopics");
+    if (!box) return;
+    var ids = NIM_G.topics.map(function (t) { return t.id; });
+
+    var all = document.createElement("button");
+    all.className = "tile";
+    all.type = "button";
+    all.innerHTML =
+      '<span class="tile-icon">\uD83C\uDFB2</span><span class="tile-text">' +
+      '<span class="tile-title">Усе підряд</span>' +
+      '<span class="tile-sub">Завдання з усіх тем</span></span>';
+    all.addEventListener("click", function () {
+      haptic("tap");
+      startQuiz({ mode: "nim", make: makeNimGramQuestion, pool: ["all"],
+                  generated: true, endless: true });
+    });
+    box.appendChild(all);
+
+    var round = document.createElement("button");
+    round.className = "tile";
+    round.type = "button";
+    round.innerHTML =
+      '<span class="tile-icon">\u23F1\uFE0F</span><span class="tile-text">' +
+      '<span class="tile-title">Раунд на 10 питань</span>' +
+      '<span class="tile-sub">Із результатом у кінці</span></span>';
+    round.addEventListener("click", function () {
+      haptic("tap");
+      startQuiz({ mode: "nim", make: makeNimGramQuestion, pool: ids,
+                  generated: true, limit: 10 });
+    });
+    box.appendChild(round);
+  }
 
   function renderHimZadTopics() {
     if (!HIM_Z) return;
@@ -2770,6 +2865,9 @@
       if (target === "himiya") renderHimBlocks();
       if (target === "him-zad") renderHimZadTopics();
       if (target === "him-list") renderHimList("");
+      if (target === "nimetska") renderNimBlocks();
+      if (target === "nim-gram") renderNimGramTopics();
+      if (target === "nim-list") renderNimList("");
         if (target === "settings") renderSettings();
         go(target);
       });
@@ -2890,6 +2988,14 @@
             if (!(Store.state.mistakes.him || []).length) { alert("Помилок поки немає — спершу потренуйся."); return; }
             startQuiz({ mode: "him", make: makeHimQuestion, pool: Store.state.mistakes.him.slice() }); break;
 
+          case "nim-random":
+            startQuiz({ mode: "nim", make: makeNimQuestion, pool: all(NIM), endless: true }); break;
+          case "nim-round":
+            startQuiz({ mode: "nim", make: makeNimQuestion, pool: all(NIM), limit: 10 }); break;
+          case "nim-mistakes":
+            if (!(Store.state.mistakes.nim || []).length) { alert("Помилок поки немає — спершу потренуйся."); return; }
+            startQuiz({ mode: "nim", make: makeNimQuestion, pool: Store.state.mistakes.nim.slice() }); break;
+
           case "gph-round":
             startQuiz({
               mode: "gph", make: makeGraphQuestion,
@@ -2944,6 +3050,7 @@
     onInput("litSearch", function (e) { renderLitList(e.target.value); });
     onInput("fizSearch", function (e) { renderFizList(e.target.value); });
     onInput("himSearch", function (e) { renderHimList(e.target.value); });
+    onInput("nimSearch", function (e) { renderNimList(e.target.value); });
 
     bindWheels();
 
