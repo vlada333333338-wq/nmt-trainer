@@ -27,12 +27,12 @@
        візьме запасні значення нижче і все одно запрацює.                 */
 
     var FALLBACK = {
-      v: 19,
+      v: 20,
       /* Номер самої цієї сторінки. Збільшуйте його ТІЛЬКИ тоді, коли
          змінюється index.html, — тоді старі сторінки з кешу Telegram
          перезавантажать себе самі. При звичайному оновленні даних
          чіпати не треба. */
-      page: 19,
+      page: 20,
       files: [
         "config.js",
         "tex.js",
@@ -51,6 +51,7 @@
         "geografiya.js",
         "literatura.js",
         "fizyka.js",
+        "himiya.js",
         "app.js"
       ]
     };
@@ -224,6 +225,15 @@
         <span class="tile-text">
           <span class="tile-title">Фізика</span>
           <span class="tile-sub">Формули · Задачі · Закони</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+
+      <button class="tile" data-go="himiya">
+        <span class="tile-icon">🧪</span>
+        <span class="tile-text">
+          <span class="tile-title">Хімія</span>
+          <span class="tile-sub">Елементи · Формули · Задачі</span>
         </span>
         <span class="tile-arrow">›</span>
       </button>
@@ -1098,6 +1108,72 @@
       <input type="search" id="fizSearch" class="search" placeholder="Пошук…" autocomplete="off">
     </header>
     <div class="list" id="fizList"></div>
+  </section>
+
+  <!-- ЕКРАН: ХІМІЯ -->
+  <section class="screen" data-screen="himiya">
+    <header class="page-head">
+      <h2>Хімія</h2>
+      <p class="page-sub">Назви за сучасною номенклатурою</p>
+    </header>
+    <nav class="tiles" id="himBlocks"></nav>
+    <nav class="tiles">
+      <button class="tile" data-go="him-zad">
+        <span class="tile-icon">🧮</span>
+        <span class="tile-text">
+          <span class="tile-title">Задачі</span>
+          <span class="tile-sub">Молярна маса, розчини, гази</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+      <button class="tile" data-quiz="him-random">
+        <span class="tile-icon">🎲</span>
+        <span class="tile-text">
+          <span class="tile-title">Усе підряд</span>
+          <span class="tile-sub" id="cntHim"></span>
+        </span>
+      </button>
+      <button class="tile" data-quiz="him-round">
+        <span class="tile-icon">⏱️</span>
+        <span class="tile-text">
+          <span class="tile-title">Раунд на 10 питань</span>
+          <span class="tile-sub">Із результатом у кінці</span>
+        </span>
+      </button>
+      <button class="tile" data-quiz="him-mistakes">
+        <span class="tile-icon">🔁</span>
+        <span class="tile-text">
+          <span class="tile-title">Робота над помилками</span>
+          <span class="tile-sub" id="cntHimMistakes"></span>
+        </span>
+      </button>
+      <button class="tile tile-muted" data-go="him-list">
+        <span class="tile-icon">📋</span>
+        <span class="tile-text">
+          <span class="tile-title">Шпаргалка</span>
+          <span class="tile-sub">Усе списком</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+    </nav>
+  </section>
+
+  <!-- ЕКРАН: ЗАДАЧІ З ХІМІЇ -->
+  <section class="screen" data-screen="him-zad">
+    <header class="page-head">
+      <h2>Задачі</h2>
+      <p class="page-sub">Щоразу нові числа</p>
+    </header>
+    <nav class="tiles" id="himZadTopics"></nav>
+  </section>
+
+  <!-- ЕКРАН: ШПАРГАЛКА З ХІМІЇ -->
+  <section class="screen" data-screen="him-list">
+    <header class="page-head">
+      <h2>Хімія</h2>
+      <input type="search" id="himSearch" class="search" placeholder="Пошук за назвою або формулою…" autocomplete="off">
+    </header>
+    <div class="list" id="himList"></div>
   </section>
 
   <!-- ЕКРАН: ГРАМАТИКА -->

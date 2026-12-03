@@ -1,7 +1,7 @@
 {
   "_коментар": "Збільште v на одиницю після кожного оновлення файлів. Новий файл з даними допишіть у files — перед app.js.",
-  "v": 19,
-  "page": 19,
+  "v": 20,
+  "page": 20,
   "files": [
     "config.js",
     "tex.js",
@@ -20,6 +20,7 @@
     "geografiya.js",
     "literatura.js",
     "fizyka.js",
+    "himiya.js",
     "app.js"
   ],
   "_коментар2": "page — номер index.html. Збільшуйте його тільки тоді, коли змінюється сам index.html, і таке саме число впишіть у FALLBACK всередині index.html."
