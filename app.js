@@ -2979,6 +2979,31 @@
   // з Telegram. Підробити відповідь на боці телефона не вийде — підписані дані
   // Telegram перевіряються вже на сервері.
 
+  /* Скільки годин пам'ятати, що перевірка вже пройдена.
+
+     Навіщо: кожне відкриття застосунку зверталося до воркера, а той —
+     до сховища Cloudflare. На безкоштовному тарифі таких звернень рахують
+     тисячу на добу, і активні користувачі з'їдали їх за кілька годин.
+     Тепер застосунок питає раз на добу, а решту часу пам'ятає відповідь.
+
+     Чому це безпечно: перевірка й так м'яка. Сторінка лежить на GitHub
+     відкрито, тож хто захоче — обійде її й без цього. Сенс перевірки в
+     тому, щоб звичайний користувач підписався, а не в тому, щоб нікого
+     не пустити. */
+  var GATE_CACHE_HOURS = 24;
+  var HIT_EVERY_DAYS = 7;
+
+  function recall(key, hours) {
+    try {
+      var t = Number(localStorage.getItem(key) || 0);
+      return !!t && Date.now() - t < hours * 3600000;
+    } catch (e) { return false; }
+  }
+
+  function remember(key) {
+    try { localStorage.setItem(key, String(Date.now())); } catch (e) { /* приватний режим */ }
+  }
+
   var Gate = {
     cfg: function () { return window.ANALYTICS || {}; },
 
@@ -3041,6 +3066,10 @@
       var cfg = this.cfg();
 
       if (!tg || !tg.initData) { this.show("no-telegram"); return; }
+
+      // Нещодавно вже перевіряли — не турбуємо воркер удруге
+      if (!again && recall("nmt-gate-ok", GATE_CACHE_HOURS)) { startApp(); return; }
+
       if (again) {
         var btn = document.getElementById("gateCheck");
         btn.disabled = true;
@@ -3054,7 +3083,7 @@
       })
         .then(function (r) { return r.json(); })
         .then(function (d) {
-          if (d && d.ok) { startApp(); return; }
+          if (d && d.ok) { remember("nmt-gate-ok"); startApp(); return; }
           self.show(d && d.reason === "no-telegram" ? "no-telegram" : "locked");
           if (again) haptic("bad");
         })
@@ -3066,11 +3095,15 @@
     }
   };
 
-  // Повідомляємо воркеру, що застосунок відкрили. Потрібно лише для підрахунку
-  // користувачів. Поза Telegram не працює — там немає підписаних даних.
+  /* Повідомляємо воркеру, що застосунок відкрили. Єдине, для чого це тепер
+     потрібно, — щоб номер чату нової людини потрапив до списку розсилки.
+     Для цього досить раз на тиждень: запис у сховище однаково робиться
+     тільки тоді, коли номера там ще немає. */
   function pingStats() {
     var cfg = window.ANALYTICS || {};
     if (!cfg.statsUrl || !tg || !tg.initData) return;
+    if (recall("nmt-hit", HIT_EVERY_DAYS * 24)) return;
+    remember("nmt-hit");
     try {
       var body = new Blob([JSON.stringify({ initData: tg.initData })], { type: 'text/plain' });
       if (navigator.sendBeacon) {
