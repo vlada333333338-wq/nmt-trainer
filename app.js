@@ -50,6 +50,11 @@
   var GEO_Z    = window.GEO_ZADACHI     || null;
   var LIT      = window.DATA_LIT        || [];
   var LIT_B    = window.DATA_LIT_BLOKY  || [];
+  var FIZ      = window.DATA_FIZ        || [];
+  var FIZ_B    = window.DATA_FIZ_BLOKY  || [];
+  var FIZ_F    = window.DATA_FIZ_FORMULY || [];
+  var FIZ_FT   = window.DATA_FIZ_FORMULY_TEMY || [];
+  var FIZ_Z    = window.FIZ_ZADACHI     || null;
   var TX       = window.TeX || { render: function (s) { return esc(s); } };
 
   // Дати розкладаємо в один плоский список, щоб мати наскрізні номери
@@ -71,13 +76,13 @@
     //   letters — завжди літери
     //   words   — завжди ціле слово з виділеною голосною
     opts: { nagMode: "auto" },
-    mistakes: { nag: [], frz: [], dat: [], per: [], pam: [], fml: [], eng: [], phr: [], idi: [], bio: [], geo: [], lit: [] },
+    mistakes: { nag: [], frz: [], dat: [], per: [], pam: [], fml: [], eng: [], phr: [], idi: [], bio: [], geo: [], lit: [], fiz: [] },
     stats: { answered: 0, correct: 0, bestStreak: 0 }
   };
 
   // Хмара Telegram дозволяє максимум 4096 символів на один ключ, тому прогрес
   // розкладаємо по окремих ключах: налаштування + список помилок кожного розділу.
-  var CLOUD_BUCKETS = ["nag", "frz", "dat", "per", "pam", "fml", "eng", "phr", "idi", "bio", "geo", "lit"];
+  var CLOUD_BUCKETS = ["nag", "frz", "dat", "per", "pam", "fml", "eng", "phr", "idi", "bio", "geo", "lit", "fiz"];
   var MAX_MISTAKES = 300;   // із запасом уміщається в 4096 символів
 
   var Store = {
@@ -573,17 +578,28 @@
     return m ? m[0] : "?";
   }
 
+  // Математика й фізика показують формули однаково, тому питання для них
+  // складає одна функція: різняться лише дані та перелік тем.
+  function makeFmlSet(data, temy) { return { data: data, temy: temy }; }
+
+  function fmlSetTitle(set, id) {
+    for (var i = 0; i < set.temy.length; i++) {
+      if (set.temy[i].id === id) return set.temy[i].title;
+    }
+    return "";
+  }
+
   // Питання ставимо в обидва боки: то назва → формула, то формула → назва
-  function makeFormulaQuestion(idx) {
-    var it = FORMULY[idx];
-    var sameTopic = FORMULY.filter(function (x) { return x.t === it.t; });
+  function makeFmlQuestion(set, idx) {
+    var it = set.data[idx];
+    var sameTopic = set.data.filter(function (x) { return x.t === it.t; });
     var toFormula = Math.random() < 0.55;
-    var topic = fmlTopicTitle(it.t);
+    var topic = fmlSetTitle(set, it.t);
 
     if (toFormula) {
       var opts = shuffle(
         [{ tex: it.f, correct: true }].concat(
-          pickDistractors([sameTopic, FORMULY], it, "f", 3, fmlSide).map(function (f) {
+          pickDistractors([sameTopic, set.data], it, "f", 3, fmlSide).map(function (f) {
             return { tex: f, correct: false };
           })
         )
@@ -602,7 +618,7 @@
 
     var opts2 = shuffle(
       [{ text: it.q, correct: true }].concat(
-        pickDistractors([sameTopic, FORMULY], it, "q", 3, fmlSide, true).map(function (q) {
+        pickDistractors([sameTopic, set.data], it, "q", 3, fmlSide, true).map(function (q) {
           return { text: q, correct: false };
         })
       )
@@ -618,10 +634,12 @@
     };
   }
 
-  function fmlTopicTitle(id) {
-    for (var i = 0; i < FML_T.length; i++) if (FML_T[i].id === id) return FML_T[i].title;
-    return "";
-  }
+  var SET_FML_MAT = makeFmlSet(FORMULY, FML_T);
+
+  function makeFormulaQuestion(idx) { return makeFmlQuestion(SET_FML_MAT, idx); }
+
+  function fmlTopicTitle(id) { return fmlSetTitle(SET_FML_MAT, id); }
+
 
   /* ---------- НЕПРАВИЛЬНІ ДІЄСЛОВА ---------- */
 
@@ -1412,6 +1430,42 @@
 
   function makeLitQuestion(idx, depth) { return makeSetQuestion(SET_LIT, idx, depth); }
 
+  /* ---------- ФІЗИКА ---------- */
+
+  var SET_FIZ = makeSet(FIZ, FIZ_B, {
+    od:  "У чому вимірюється?",
+    pry: "Що вимірює прилад?",
+    stl: "Чому дорівнює?",
+    zkn: "Про що цей закон?"
+  }, {
+    od:  "Яка величина так вимірюється?",
+    pry: "Яким приладом це вимірюють?",
+    stl: "Яка це стала?",
+    zkn: "Як це називається?"
+  });
+
+  function makeFizQuestion(idx, depth) { return makeSetQuestion(SET_FIZ, idx, depth); }
+
+  var SET_FML_FIZ = makeFmlSet(FIZ_F, FIZ_FT);
+
+  function makeFizFmlQuestion(idx) { return makeFmlQuestion(SET_FML_FIZ, idx); }
+
+  function fizZadGens(topicId) {
+    if (!FIZ_Z) return [];
+    if (topicId === "all") return FIZ_Z.all;
+    for (var i = 0; i < FIZ_Z.topics.length; i++) {
+      if (FIZ_Z.topics[i].id === topicId) return FIZ_Z.topics[i].gens;
+    }
+    return FIZ_Z.all;
+  }
+
+  function makeFizZadQuestion(topicId) {
+    var q = FIZ_Z ? FIZ_Z.makeFrom(fizZadGens(topicId)) : null;
+    return q || { key: "fz", label: "Задача не склалася", text: "Спробуй ще раз.",
+                  options: [{ text: "Далі", correct: true }, { text: "—", correct: false },
+                            { text: "—", correct: false }, { text: "—", correct: false }] };
+  }
+
   /* ---------- ГРАМАТИКА АНГЛІЙСЬКОЇ ---------- */
 
   function gramGens(topicId) {
@@ -1821,6 +1875,10 @@
       LIT.length + " " + plural(LIT.length, "позиція", "позиції", "позицій") +
       " · " + LIT_B.length + " " + plural(LIT_B.length, "блок", "блоки", "блоків"));
 
+    setText("cntFiz",
+      FIZ_F.length + " " + plural(FIZ_F.length, "формула", "формули", "формул") +
+      " · " + FIZ.length + " " + plural(FIZ.length, "позиція", "позиції", "позицій"));
+
     var M = Store.state.mistakes;
     setMistakeLabel("cntNagMistakes", M.nag.length, "слово", "слова", "слів");
     setMistakeLabel("cntFrzMistakes", M.frz.length, "вираз", "вирази", "виразів");
@@ -1833,6 +1891,7 @@
     setMistakeLabel("cntBioMistakes", (M.bio || []).length, "термін", "терміни", "термінів");
     setMistakeLabel("cntGeoMistakes", (M.geo || []).length, "позиція", "позиції", "позицій");
     setMistakeLabel("cntLitMistakes", (M.lit || []).length, "позиція", "позиції", "позицій");
+    setMistakeLabel("cntFizMistakes", (M.fiz || []).length, "питання", "питання", "питань");
   }
 
   // Telegram тримає index.html у кеші довго, тому новий app.js може
@@ -2176,6 +2235,72 @@
   }
 
   function renderLitList(filter) { renderSetList(SET_LIT, "litList", filter); }
+
+  function renderFizBlocks() {
+    renderSetBlocks(SET_FIZ, "fizBlocks", "fiz", makeFizQuestion);
+  }
+
+  function renderFizList(filter) { renderSetList(SET_FIZ, "fizList", filter); }
+
+  // теми формул і теми задач малюються однаково для будь-якого предмета
+  function renderTopicTiles(boxId, temy, countOf, subOf, onPick) {
+    var box = document.getElementById(boxId);
+    if (!box) return;
+    box.innerHTML = "";
+    temy.forEach(function (t) {
+      var n = countOf ? countOf(t) : 0;
+      if (countOf && !n) return;
+      var b = document.createElement("button");
+      b.className = "tile";
+      b.type = "button";
+      b.innerHTML =
+        '<span class="tile-icon">' + t.icon + '</span><span class="tile-text">' +
+        '<span class="tile-title">' + esc(t.title) + '</span>' +
+        '<span class="tile-sub">' + esc(subOf(t, n)) + '</span></span>';
+      b.addEventListener("click", function () { haptic("tap"); onPick(t); });
+      box.appendChild(b);
+    });
+  }
+
+  function renderFizFmlTopics() {
+    renderTopicTiles("fizFmlTopics", FIZ_FT,
+      function (t) {
+        var n = 0;
+        FIZ_F.forEach(function (it) { if (it.t === t.id) n++; });
+        return n;
+      },
+      function (t, n) { return n + " " + plural(n, "формула", "формули", "формул"); },
+      function (t) {
+        var keys = [];
+        FIZ_F.forEach(function (it, i) { if (it.t === t.id) keys.push(i); });
+        startQuiz({ mode: "fiz", make: makeFizFmlQuestion, pool: keys, endless: true });
+      });
+  }
+
+  function renderFizZadTopics() {
+    if (!FIZ_Z) return;
+    renderTopicTiles("fizZadTopics", FIZ_Z.topics, null,
+      function () { return "Задачі без кінця"; },
+      function (t) {
+        startQuiz({ mode: "fiz", make: makeFizZadQuestion, pool: [t.id],
+                    generated: true, endless: true });
+      });
+    var box = document.getElementById("fizZadTopics");
+    if (!box) return;
+    var all = document.createElement("button");
+    all.className = "tile";
+    all.type = "button";
+    all.innerHTML =
+      '<span class="tile-icon">\uD83C\uDFB2</span><span class="tile-text">' +
+      '<span class="tile-title">Усе підряд</span>' +
+      '<span class="tile-sub">Задачі з усіх тем</span></span>';
+    all.addEventListener("click", function () {
+      haptic("tap");
+      startQuiz({ mode: "fiz", make: makeFizZadQuestion, pool: ["all"],
+                  generated: true, endless: true });
+    });
+    box.appendChild(all);
+  }
 
   function renderGeoZadTopics() {
     var box = document.getElementById("geoZadTopics");
@@ -2561,6 +2686,10 @@
       if (target === "geo-list") renderGeoList("");
       if (target === "litera") renderLitBlocks();
       if (target === "lit-list") renderLitList("");
+      if (target === "fizyka") renderFizBlocks();
+      if (target === "fiz-fml") renderFizFmlTopics();
+      if (target === "fiz-zad") renderFizZadTopics();
+      if (target === "fiz-list") renderFizList("");
         if (target === "settings") renderSettings();
         go(target);
       });
@@ -2663,6 +2792,16 @@
             if (!(Store.state.mistakes.lit || []).length) { alert("Помилок поки немає — спершу потренуйся."); return; }
             startQuiz({ mode: "lit", make: makeLitQuestion, pool: Store.state.mistakes.lit.slice() }); break;
 
+          case "fiz-random":
+            startQuiz({ mode: "fiz", make: makeFizQuestion, pool: all(FIZ), endless: true }); break;
+          case "fiz-fml-all":
+            startQuiz({ mode: "fiz", make: makeFizFmlQuestion, pool: all(FIZ_F), endless: true }); break;
+          case "fiz-round":
+            startQuiz({ mode: "fiz", make: makeFizFmlQuestion, pool: all(FIZ_F), limit: 10 }); break;
+          case "fiz-mistakes":
+            if (!(Store.state.mistakes.fiz || []).length) { alert("Помилок поки немає — спершу потренуйся."); return; }
+            startQuiz({ mode: "fiz", make: makeFizFmlQuestion, pool: Store.state.mistakes.fiz.slice() }); break;
+
           case "gph-round":
             startQuiz({
               mode: "gph", make: makeGraphQuestion,
@@ -2715,6 +2854,7 @@
     onInput("bioSearch", function (e) { renderBioList(e.target.value); });
     onInput("geoSearch", function (e) { renderGeoList(e.target.value); });
     onInput("litSearch", function (e) { renderLitList(e.target.value); });
+    onInput("fizSearch", function (e) { renderFizList(e.target.value); });
 
     bindWheels();
 

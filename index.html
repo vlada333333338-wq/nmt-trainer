@@ -27,12 +27,12 @@
        візьме запасні значення нижче і все одно запрацює.                 */
 
     var FALLBACK = {
-      v: 18,
+      v: 19,
       /* Номер самої цієї сторінки. Збільшуйте його ТІЛЬКИ тоді, коли
          змінюється index.html, — тоді старі сторінки з кешу Telegram
          перезавантажать себе самі. При звичайному оновленні даних
          чіпати не треба. */
-      page: 18,
+      page: 19,
       files: [
         "config.js",
         "tex.js",
@@ -50,6 +50,7 @@
         "biologiya.js",
         "geografiya.js",
         "literatura.js",
+        "fizyka.js",
         "app.js"
       ]
     };
@@ -214,6 +215,15 @@
         <span class="tile-text">
           <span class="tile-title">Українська література</span>
           <span class="tile-sub">Твори, герої, теорія</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+
+      <button class="tile" data-go="fizyka">
+        <span class="tile-icon">⚛️</span>
+        <span class="tile-text">
+          <span class="tile-title">Фізика</span>
+          <span class="tile-sub">Формули · Задачі · Закони</span>
         </span>
         <span class="tile-arrow">›</span>
       </button>
@@ -1003,6 +1013,91 @@
       <input type="search" id="litSearch" class="search" placeholder="Пошук за назвою або автором…" autocomplete="off">
     </header>
     <div class="list" id="litList"></div>
+  </section>
+
+  <!-- ЕКРАН: ФІЗИКА -->
+  <section class="screen" data-screen="fizyka">
+    <header class="page-head">
+      <h2>Фізика</h2>
+      <p class="page-sub">Формули, задачі з обчисленнями, величини й закони</p>
+    </header>
+    <nav class="tiles">
+      <button class="tile" data-go="fiz-fml">
+        <span class="tile-icon">∑</span>
+        <span class="tile-text">
+          <span class="tile-title">Формули за темами</span>
+          <span class="tile-sub" id="cntFiz"></span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+      <button class="tile" data-go="fiz-zad">
+        <span class="tile-icon">🧮</span>
+        <span class="tile-text">
+          <span class="tile-title">Задачі</span>
+          <span class="tile-sub">Щоразу з новими числами</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+    </nav>
+    <nav class="tiles" id="fizBlocks"></nav>
+    <nav class="tiles">
+      <button class="tile" data-quiz="fiz-fml-all">
+        <span class="tile-icon">🎲</span>
+        <span class="tile-text">
+          <span class="tile-title">Усі формули підряд</span>
+          <span class="tile-sub">Без кінця</span>
+        </span>
+      </button>
+      <button class="tile" data-quiz="fiz-round">
+        <span class="tile-icon">⏱️</span>
+        <span class="tile-text">
+          <span class="tile-title">Раунд на 10 питань</span>
+          <span class="tile-sub">Із результатом у кінці</span>
+        </span>
+      </button>
+      <button class="tile" data-quiz="fiz-mistakes">
+        <span class="tile-icon">🔁</span>
+        <span class="tile-text">
+          <span class="tile-title">Робота над помилками</span>
+          <span class="tile-sub" id="cntFizMistakes"></span>
+        </span>
+      </button>
+      <button class="tile tile-muted" data-go="fiz-list">
+        <span class="tile-icon">📋</span>
+        <span class="tile-text">
+          <span class="tile-title">Шпаргалка</span>
+          <span class="tile-sub">Величини, прилади, сталі, закони</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+    </nav>
+  </section>
+
+  <!-- ЕКРАН: ФОРМУЛИ З ФІЗИКИ -->
+  <section class="screen" data-screen="fiz-fml">
+    <header class="page-head">
+      <h2>Формули</h2>
+      <p class="page-sub">Назва → формула і формула → назва</p>
+    </header>
+    <nav class="tiles" id="fizFmlTopics"></nav>
+  </section>
+
+  <!-- ЕКРАН: ЗАДАЧІ З ФІЗИКИ -->
+  <section class="screen" data-screen="fiz-zad">
+    <header class="page-head">
+      <h2>Задачі</h2>
+      <p class="page-sub">Рахуються на ходу, тому не закінчуються</p>
+    </header>
+    <nav class="tiles" id="fizZadTopics"></nav>
+  </section>
+
+  <!-- ЕКРАН: ШПАРГАЛКА З ФІЗИКИ -->
+  <section class="screen" data-screen="fiz-list">
+    <header class="page-head">
+      <h2>Фізика</h2>
+      <input type="search" id="fizSearch" class="search" placeholder="Пошук…" autocomplete="off">
+    </header>
+    <div class="list" id="fizList"></div>
   </section>
 
   <!-- ЕКРАН: ГРАМАТИКА -->

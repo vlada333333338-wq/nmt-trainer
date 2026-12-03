@@ -16,6 +16,11 @@
   var SYMBOLS = {
     alpha: "α", beta: "β", gamma: "γ", delta: "δ", varphi: "φ", lambda: "λ",
     pi: "π", infty: "∞",
+    // додано для фізики
+    omega: "ω", Omega: "Ω", rho: "ρ", mu: "μ", nu: "ν", eta: "η",
+    epsilon: "ε", varepsilon: "ε", sigma: "σ", tau: "τ", theta: "θ",
+    phi: "φ", psi: "ψ", chi: "χ", kappa: "κ", zeta: "ζ", xi: "ξ",
+    Delta: "Δ", Phi: "Φ", Sigma: "Σ", Lambda: "Λ", Gamma: "Γ", Pi: "Π",
     cdot: "·", times: "×", pm: "±", mp: "∓",
     le: "≤", ge: "≥", ne: "≠", approx: "≈",
     ldots: "…", dots: "…", angle: "∠", circ: "°", percent: "%", "%": "%",
