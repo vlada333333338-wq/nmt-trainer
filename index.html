@@ -27,7 +27,12 @@
        візьме запасні значення нижче і все одно запрацює.                 */
 
     var FALLBACK = {
-      v: 16,
+      v: 18,
+      /* Номер самої цієї сторінки. Збільшуйте його ТІЛЬКИ тоді, коли
+         змінюється index.html, — тоді старі сторінки з кешу Telegram
+         перезавантажать себе самі. При звичайному оновленні даних
+         чіпати не треба. */
+      page: 18,
       files: [
         "config.js",
         "tex.js",
@@ -44,6 +49,7 @@
         "vyrazy.js",
         "biologiya.js",
         "geografiya.js",
+        "literatura.js",
         "app.js"
       ]
     };
@@ -54,6 +60,10 @@
       function boot(cfg) {
         if (started) return;
         started = true;
+
+        // app.js звіряється з цим числом: якщо його немає зовсім, значить
+        // сторінка стара й не знає про самооновлення.
+        window.NMT_PAGE = FALLBACK.page;
 
         var v = "?v=" + cfg.v;
         var files = (cfg.files && cfg.files.length) ? cfg.files : FALLBACK.files;
@@ -88,15 +98,19 @@
             if (got && got.v) cfg = got;
           } catch (e) { /* зіпсований файл — беремо запасні значення */ }
 
-          /* Ця сторінка могла прийти зі сховища Telegram і бути старою. Якщо
-             version.json каже про новішу версію, ніж записано тут, — значить
-             саме так і сталося. Перезавантажуємо себе за адресою з випадковим
-             хвостиком: її в кеші немає, тож прийде свіжий файл.
+          /* Ця сторінка могла прийти зі сховища Telegram і бути старою.
+             Якщо version.json каже про новішу сторінку, ніж ця, —
+             перезавантажуємо себе за адресою з випадковим хвостиком: її в
+             кеші немає, тож прийде свіжий файл.
 
-             Хвостик лишається в адресі, тому вдруге ця умова не спрацює і
-             зациклитися неможливо. */
-          if (cfg.v > FALLBACK.v && location.search.indexOf("r=") < 0) {
-            location.replace(location.pathname + "?r=" + Date.now());
+             Хвостик лишається в адресі, тому вдруге умова не спрацює і
+             зациклитися неможливо.
+
+             Частину адреси після ґратки обовʼязково переносимо: саме в ній
+             Telegram передає дані про користувача, і без них перестане
+             працювати перевірка підписки. */
+          if (cfg.page && cfg.page > FALLBACK.page && location.search.indexOf("r=") < 0) {
+            location.replace(location.pathname + "?r=" + Date.now() + location.hash);
             return;
           }
 
@@ -191,6 +205,15 @@
         <span class="tile-text">
           <span class="tile-title">Географія</span>
           <span class="tile-sub">Україна, світ, задачі</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+
+      <button class="tile" data-go="litera">
+        <span class="tile-icon">📚</span>
+        <span class="tile-text">
+          <span class="tile-title">Українська література</span>
+          <span class="tile-sub">Твори, герої, теорія</span>
         </span>
         <span class="tile-arrow">›</span>
       </button>
@@ -931,6 +954,55 @@
       <input type="search" id="geoSearch" class="search" placeholder="Пошук за назвою…" autocomplete="off">
     </header>
     <div class="list" id="geoList"></div>
+  </section>
+
+  <!-- ЕКРАН: УКРАЇНСЬКА ЛІТЕРАТУРА -->
+  <section class="screen" data-screen="litera">
+    <header class="page-head">
+      <h2>Українська література</h2>
+      <p class="page-sub">Усі твори, обов'язкові для НМТ</p>
+    </header>
+    <nav class="tiles" id="litBlocks"></nav>
+    <nav class="tiles">
+      <button class="tile" data-quiz="lit-random">
+        <span class="tile-icon">🎲</span>
+        <span class="tile-text">
+          <span class="tile-title">Усе підряд</span>
+          <span class="tile-sub" id="cntLit"></span>
+        </span>
+      </button>
+      <button class="tile" data-quiz="lit-round">
+        <span class="tile-icon">⏱️</span>
+        <span class="tile-text">
+          <span class="tile-title">Раунд на 10 питань</span>
+          <span class="tile-sub">Із результатом у кінці</span>
+        </span>
+      </button>
+      <button class="tile" data-quiz="lit-mistakes">
+        <span class="tile-icon">🔁</span>
+        <span class="tile-text">
+          <span class="tile-title">Робота над помилками</span>
+          <span class="tile-sub" id="cntLitMistakes"></span>
+        </span>
+      </button>
+      <button class="tile tile-muted" data-go="lit-list">
+        <span class="tile-icon">📋</span>
+        <span class="tile-text">
+          <span class="tile-title">Шпаргалка</span>
+          <span class="tile-sub">Усі твори списком</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+    </nav>
+  </section>
+
+  <!-- ЕКРАН: ШПАРГАЛКА З ЛІТЕРАТУРИ -->
+  <section class="screen" data-screen="lit-list">
+    <header class="page-head">
+      <h2>Українська література</h2>
+      <input type="search" id="litSearch" class="search" placeholder="Пошук за назвою або автором…" autocomplete="off">
+    </header>
+    <div class="list" id="litList"></div>
   </section>
 
   <!-- ЕКРАН: ГРАМАТИКА -->

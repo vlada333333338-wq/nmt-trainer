@@ -6,6 +6,27 @@
 
   var tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 
+  /* ---------- стара сторінка в кеші Telegram ----------
+
+     Telegram тримає index.html у себе дуже довго. Через це новий app.js
+     може опинитися на сторінці, де ще немає потрібних екранів, — і розділ
+     просто не зʼявиться, хоч файли вже оновлені.
+
+     Сам app.js завжди приходить свіжий, бо в його адресі стоїть ?v=N. Тому
+     перевірку робить саме він: нова сторінка лишає по собі window.NMT_PAGE,
+     і якщо цього немає — ми на старій, і треба перезавантажитись за адресою,
+     якої в кеші немає.
+
+     Так Cloudflare чіпати не доводиться взагалі.
+
+     Хвостик після ґратки переносимо: там Telegram передає дані користувача,
+     без них не працюватиме перевірка підписки. Випадкове число лишається в
+     адресі, тому вдруге умова не спрацює — зациклитися неможливо. */
+  if (typeof window.NMT_PAGE === "undefined" && location.search.indexOf("r=") < 0) {
+    location.replace(location.pathname + "?r=" + Date.now() + location.hash);
+    return;
+  }
+
   /* ====================== ДАНІ ====================== */
 
   var NAGOLOSY = window.DATA_NAGOLOSY   || [];
@@ -27,6 +48,8 @@
   var GEO      = window.DATA_GEO        || [];
   var GEO_B    = window.DATA_GEO_BLOKY  || [];
   var GEO_Z    = window.GEO_ZADACHI     || null;
+  var LIT      = window.DATA_LIT        || [];
+  var LIT_B    = window.DATA_LIT_BLOKY  || [];
   var TX       = window.TeX || { render: function (s) { return esc(s); } };
 
   // Дати розкладаємо в один плоский список, щоб мати наскрізні номери
@@ -48,13 +71,13 @@
     //   letters — завжди літери
     //   words   — завжди ціле слово з виділеною голосною
     opts: { nagMode: "auto" },
-    mistakes: { nag: [], frz: [], dat: [], per: [], pam: [], fml: [], eng: [], phr: [], idi: [], bio: [], geo: [] },
+    mistakes: { nag: [], frz: [], dat: [], per: [], pam: [], fml: [], eng: [], phr: [], idi: [], bio: [], geo: [], lit: [] },
     stats: { answered: 0, correct: 0, bestStreak: 0 }
   };
 
   // Хмара Telegram дозволяє максимум 4096 символів на один ключ, тому прогрес
   // розкладаємо по окремих ключах: налаштування + список помилок кожного розділу.
-  var CLOUD_BUCKETS = ["nag", "frz", "dat", "per", "pam", "fml", "eng", "phr", "idi", "bio", "geo"];
+  var CLOUD_BUCKETS = ["nag", "frz", "dat", "per", "pam", "fml", "eng", "phr", "idi", "bio", "geo", "lit"];
   var MAX_MISTAKES = 300;   // із запасом уміщається в 4096 символів
 
   var Store = {
@@ -1202,26 +1225,42 @@
              answerHtml: "<b>" + esc(it.n) + "</b> — " + esc(it.f), reveal: note };
   }
 
-  /* ---------- ГЕОГРАФІЯ ---------- */
+  /* ---------- РОЗДІЛИ-ДОВІДНИКИ ---------- */
 
-  function geoPool(b) {
-    return GEO.filter(function (x) { return x.b === b; });
+  /* Географія, література й усе, що буде далі такого самого вигляду,
+     влаштовані однаково: кілька блоків, у кожному записи «назва — головне
+     поле», і група, за якою добираються варіанти. Тому питання для них
+     складає одна функція, а предмет описується чотирма рядками нижче.
+
+     Поля запису:
+       b  — блок
+       n  — назва
+       f  — головне поле (відповідь)
+       g  — група: варіанти беруться з неї, щоб до вершини добиралися
+            вершини, а до жанру — жанри
+       t  — примітка, показується після відповіді
+       d  — власні відволікачі, якщо добрати їх нізвідки                 */
+
+  function makeSet(data, bloky, nf, fn) {
+    return { data: data, bloky: bloky, nf: nf, fn: fn };
   }
 
-  function geoBlockTitle(b) {
-    for (var i = 0; i < GEO_B.length; i++) if (GEO_B[i].id === b) return GEO_B[i].title;
-    return "Географія";
+  function setPool(set, b) {
+    return set.data.filter(function (x) { return x.b === b; });
   }
 
-  function geoGroup(x) { return x.g || ""; }
+  function setBlockTitle(set, b) {
+    for (var i = 0; i < set.bloky.length; i++) {
+      if (set.bloky[i].id === b) return set.bloky[i].title;
+    }
+    return "";
+  }
 
-  // Варіанти беремо з того самого блоку і тієї самої групи: на питання про
-  // вершину всі чотири відповіді мають бути вершинами. Довжину правильної
-  // відповіді серед інших тягнемо жеребом — тією самою bioBalance, що й у
-  // біології, щоб довжина рядка нічого не підказувала.
-  function geoOthers(it, field, count, opts) {
+  function setGroup(x) { return x.g || ""; }
+
+  function setOthers(set, it, field, count, opts) {
     opts = opts || {};
-    var pool = geoPool(it.b).filter(function (x) {
+    var pool = setPool(set, it.b).filter(function (x) {
       if (x === it || !x[field]) return false;
       if (opts.notSame && x[opts.notSame] === it[opts.notSame]) return false;
       return true;
@@ -1230,7 +1269,92 @@
     return bioBalance(it[field], wide, count);
   }
 
-  var GEO_NF = {
+  function makeSetQuestion(set, idx, depth) {
+    var it = set.data[idx];
+    var d = depth || 0;
+    var note = it.t || "";
+    var full = "<b>" + esc(it.n) + "</b> — " + esc(it.f);
+
+    // Зворотне питання не ставимо там, де таку саму відповідь дає ще один
+    // запис: інакше правильних відповідей було б дві. Саме тому в літературі
+    // не питають «який твір написав Шевченко» — їх там п'ять.
+    var sameF = setPool(set, it.b).filter(function (x) { return x !== it && x.f === it.f; });
+    var toName = !sameF.length;
+
+    if (toName && d < 6 && Math.random() < 0.45) {
+      var o2 = buildOpts(it.n, setOthers(set, it, "n", 3, { notSame: "f", group: setGroup }));
+      if (!o2) return makeSetQuestion(set, idx, d + 1);
+      return { key: idx, label: set.fn[it.b] || "Що це?", text: it.f, options: o2,
+               answerHtml: full, reveal: note };
+    }
+
+    var wrong = it.d ? shuffle(it.d).slice(0, 3)
+                     : setOthers(set, it, "f", 3, { group: setGroup });
+    var o = buildOpts(it.f, wrong);
+    if (!o) return makeSetQuestion(set, idx, d + 1);
+    return { key: idx, label: set.nf[it.b] || "Що це?", prompt: esc(it.n),
+             options: o, answerHtml: full, reveal: note };
+  }
+
+  function renderSetBlocks(set, boxId, mode, make) {
+    var box = document.getElementById(boxId);
+    if (!box) return;
+    box.innerHTML = "";
+
+    set.bloky.forEach(function (bl) {
+      var keys = [];
+      set.data.forEach(function (x, i) { if (x.b === bl.id) keys.push(i); });
+      if (!keys.length) return;
+
+      var b = document.createElement("button");
+      b.className = "tile";
+      b.type = "button";
+      b.innerHTML =
+        '<span class="tile-icon">' + bl.icon + '</span><span class="tile-text">' +
+        '<span class="tile-title">' + esc(bl.title) + '</span>' +
+        '<span class="tile-sub">' + esc(bl.sub) + " \u00b7 " + keys.length + '</span></span>';
+      b.addEventListener("click", function () {
+        haptic("tap");
+        startQuiz({ mode: mode, make: make, pool: keys, endless: true });
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function renderSetList(set, boxId, filter) {
+    var box = document.getElementById(boxId);
+    if (!box) return;
+    var f = (filter || "").trim().toLowerCase();
+    box.innerHTML = "";
+
+    set.bloky.forEach(function (bl) {
+      var items = set.data.filter(function (x) {
+        if (x.b !== bl.id) return false;
+        if (!f) return true;
+        return (x.n + " " + x.f).toLowerCase().indexOf(f) >= 0;
+      });
+      if (!items.length) return;
+
+      var h = document.createElement("p");
+      h.className = "list-head";
+      h.textContent = bl.icon + " " + bl.title;
+      box.appendChild(h);
+
+      items.forEach(function (it) {
+        var el = document.createElement("div");
+        el.className = "list-item";
+        el.innerHTML = "<b>" + esc(it.n) + "</b><span>" + esc(it.f) + "</span>" +
+          (it.t ? '<span class="dsl-note">' + esc(it.t) + "</span>" : "");
+        box.appendChild(el);
+      });
+    });
+
+    if (!box.children.length) box.innerHTML = '<p class="page-sub">Нічого не знайшлося.</p>';
+  }
+
+  /* ---------- ГЕОГРАФІЯ ---------- */
+
+  var SET_GEO = makeSet(GEO, GEO_B, {
     term: "Що означає термін?",
     rel:  "Чим відомий цей об'єкт?",
     vod:  "Чим відомий цей об'єкт?",
@@ -1238,9 +1362,7 @@
     rek:  "Чим відоме?",
     kra:  "Яка столиця?",
     nas:  "Що означає термін?"
-  };
-
-  var GEO_FN = {
+  }, {
     term: "Який це термін?",
     rel:  "Про що йдеться?",
     vod:  "Про що йдеться?",
@@ -1248,37 +1370,9 @@
     rek:  "Про що йдеться?",
     kra:  "Яка це країна?",
     nas:  "Який це термін?"
-  };
+  });
 
-  function makeGeoQuestion(idx, depth) {
-    var it = GEO[idx];
-    var d = depth || 0;
-    var note = it.t || "";
-    var full = "<b>" + esc(it.n) + "</b> — " + esc(it.f);
-
-    // Зворотне питання не ставимо там, де таку саму відповідь дає ще один
-    // запис: інакше правильних відповідей було б дві.
-    var sameF = geoPool(it.b).filter(function (x) { return x !== it && x.f === it.f; });
-    var toName = !sameF.length;
-
-    var kind = (toName && d < 6 && Math.random() < 0.45) ? "fn" : "nf";
-
-    if (kind === "fn") {
-      var o2 = buildOpts(it.n, geoOthers(it, "n", 3, { notSame: "f", group: geoGroup }));
-      if (!o2) return makeGeoQuestion(idx, d + 1);
-      return { key: idx, label: GEO_FN[it.b] || "Що це?", text: it.f, options: o2,
-               answerHtml: full, reveal: note };
-    }
-
-    // Для країн із кількома столицями відволікачі виписані в даних: вони
-    // мають бути такої самої будови, а в групі «три столиці» країна одна.
-    var wrong = it.d ? shuffle(it.d).slice(0, 3)
-                     : geoOthers(it, "f", 3, { group: geoGroup });
-    var o = buildOpts(it.f, wrong);
-    if (!o) return makeGeoQuestion(idx, d + 1);
-    return { key: idx, label: GEO_NF[it.b] || "Що це?", prompt: esc(it.n),
-             options: o, answerHtml: full, reveal: note };
-  }
+  function makeGeoQuestion(idx, depth) { return makeSetQuestion(SET_GEO, idx, depth); }
 
   function geoZadGens(topicId) {
     if (!GEO_Z) return [];
@@ -1295,6 +1389,28 @@
                   options: [{ text: "Далі", correct: true }, { text: "—", correct: false },
                             { text: "—", correct: false }, { text: "—", correct: false }] };
   }
+
+  /* ---------- УКРАЇНСЬКА ЛІТЕРАТУРА ---------- */
+
+  var SET_LIT = makeSet(LIT, LIT_B, {
+    avt: "Хто автор твору?",
+    zhn: "Який жанр твору?",
+    ger: "Хто діє у творі?",
+    npr: "Який напрям або течія?",
+    teo: "Що означає термін?",
+    psv: "Яке справжнє ім'я?",
+    grp: "Що це означає?"
+  }, {
+    avt: "Який твір написала ця людина?",
+    zhn: "Який твір має такий жанр?",
+    ger: "З якого твору ці герої?",
+    npr: "Який твір належить до цього напряму?",
+    teo: "Який це термін?",
+    psv: "Під яким псевдонімом писав?",
+    grp: "Як це називається?"
+  });
+
+  function makeLitQuestion(idx, depth) { return makeSetQuestion(SET_LIT, idx, depth); }
 
   /* ---------- ГРАМАТИКА АНГЛІЙСЬКОЇ ---------- */
 
@@ -1701,6 +1817,10 @@
       GEO.length + " " + plural(GEO.length, "\u043f\u043e\u0437\u0438\u0446\u0456\u044f", "\u043f\u043e\u0437\u0438\u0446\u0456\u0457", "\u043f\u043e\u0437\u0438\u0446\u0456\u0439") +
       " \u00b7 " + GEO_B.length + " " + plural(GEO_B.length, "\u0431\u043b\u043e\u043a", "\u0431\u043b\u043e\u043a\u0438", "\u0431\u043b\u043e\u043a\u0456\u0432"));
 
+    setText("cntLit",
+      LIT.length + " " + plural(LIT.length, "позиція", "позиції", "позицій") +
+      " · " + LIT_B.length + " " + plural(LIT_B.length, "блок", "блоки", "блоків"));
+
     var M = Store.state.mistakes;
     setMistakeLabel("cntNagMistakes", M.nag.length, "слово", "слова", "слів");
     setMistakeLabel("cntFrzMistakes", M.frz.length, "вираз", "вирази", "виразів");
@@ -1712,6 +1832,7 @@
     setMistakeLabel("cntIdiMistakes", (M.idi || []).length, "вираз", "вирази", "виразів");
     setMistakeLabel("cntBioMistakes", (M.bio || []).length, "термін", "терміни", "термінів");
     setMistakeLabel("cntGeoMistakes", (M.geo || []).length, "позиція", "позиції", "позицій");
+    setMistakeLabel("cntLitMistakes", (M.lit || []).length, "позиція", "позиції", "позицій");
   }
 
   // Telegram тримає index.html у кеші довго, тому новий app.js може
@@ -2045,29 +2166,16 @@
   }
 
   function renderGeoBlocks() {
-    var box = document.getElementById("geoBlocks");
-    if (!box) return;
-    box.innerHTML = "";
-
-    GEO_B.forEach(function (bl) {
-      var keys = [];
-      GEO.forEach(function (x, i) { if (x.b === bl.id) keys.push(i); });
-      if (!keys.length) return;
-
-      var b = document.createElement("button");
-      b.className = "tile";
-      b.type = "button";
-      b.innerHTML =
-        '<span class="tile-icon">' + bl.icon + '</span><span class="tile-text">' +
-        '<span class="tile-title">' + esc(bl.title) + '</span>' +
-        '<span class="tile-sub">' + esc(bl.sub) + " \u00b7 " + keys.length + '</span></span>';
-      b.addEventListener("click", function () {
-        haptic("tap");
-        startQuiz({ mode: "geo", make: makeGeoQuestion, pool: keys, endless: true });
-      });
-      box.appendChild(b);
-    });
+    renderSetBlocks(SET_GEO, "geoBlocks", "geo", makeGeoQuestion);
   }
+
+  function renderGeoList(filter) { renderSetList(SET_GEO, "geoList", filter); }
+
+  function renderLitBlocks() {
+    renderSetBlocks(SET_LIT, "litBlocks", "lit", makeLitQuestion);
+  }
+
+  function renderLitList(filter) { renderSetList(SET_LIT, "litList", filter); }
 
   function renderGeoZadTopics() {
     var box = document.getElementById("geoZadTopics");
@@ -2104,37 +2212,6 @@
                   generated: true, endless: true });
     });
     box.appendChild(all);
-  }
-
-  function renderGeoList(filter) {
-    var box = document.getElementById("geoList");
-    if (!box) return;
-    var f = (filter || "").trim().toLowerCase();
-    box.innerHTML = "";
-
-    GEO_B.forEach(function (bl) {
-      var items = GEO.filter(function (x) {
-        if (x.b !== bl.id) return false;
-        if (!f) return true;
-        return (x.n + " " + x.f).toLowerCase().indexOf(f) >= 0;
-      });
-      if (!items.length) return;
-
-      var h = document.createElement("p");
-      h.className = "list-head";
-      h.textContent = bl.icon + " " + bl.title;
-      box.appendChild(h);
-
-      items.forEach(function (it) {
-        var el = document.createElement("div");
-        el.className = "list-item";
-        el.innerHTML = "<b>" + esc(it.n) + "</b><span>" + esc(it.f) + "</span>" +
-          (it.t ? '<span class="dsl-note">' + esc(it.t) + "</span>" : "");
-        box.appendChild(el);
-      });
-    });
-
-    if (!box.children.length) box.innerHTML = '<p class="page-sub">\u041d\u0456\u0447\u043e\u0433\u043e \u043d\u0435 \u0437\u043d\u0430\u0439\u0448\u043b\u043e\u0441\u044f.</p>';
   }
 
   function renderDslList(filter) {
@@ -2482,6 +2559,8 @@
       if (target === "geogr") renderGeoBlocks();
       if (target === "geo-zad") renderGeoZadTopics();
       if (target === "geo-list") renderGeoList("");
+      if (target === "litera") renderLitBlocks();
+      if (target === "lit-list") renderLitList("");
         if (target === "settings") renderSettings();
         go(target);
       });
@@ -2576,6 +2655,14 @@
             if (!(Store.state.mistakes.geo || []).length) { alert("Помилок поки немає — спершу потренуйся."); return; }
             startQuiz({ mode: "geo", make: makeGeoQuestion, pool: Store.state.mistakes.geo.slice() }); break;
 
+          case "lit-random":
+            startQuiz({ mode: "lit", make: makeLitQuestion, pool: all(LIT), endless: true }); break;
+          case "lit-round":
+            startQuiz({ mode: "lit", make: makeLitQuestion, pool: all(LIT), limit: 10 }); break;
+          case "lit-mistakes":
+            if (!(Store.state.mistakes.lit || []).length) { alert("Помилок поки немає — спершу потренуйся."); return; }
+            startQuiz({ mode: "lit", make: makeLitQuestion, pool: Store.state.mistakes.lit.slice() }); break;
+
           case "gph-round":
             startQuiz({
               mode: "gph", make: makeGraphQuestion,
@@ -2627,6 +2714,7 @@
     onInput("idiSearch", function (e) { renderIdiList(e.target.value); });
     onInput("bioSearch", function (e) { renderBioList(e.target.value); });
     onInput("geoSearch", function (e) { renderGeoList(e.target.value); });
+    onInput("litSearch", function (e) { renderLitList(e.target.value); });
 
     bindWheels();
 
