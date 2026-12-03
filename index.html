@@ -27,12 +27,12 @@
        візьме запасні значення нижче і все одно запрацює.                 */
 
     var FALLBACK = {
-      v: 23,
+      v: 24,
       /* Номер самої цієї сторінки. Збільшуйте його ТІЛЬКИ тоді, коли
          змінюється index.html, — тоді старі сторінки з кешу Telegram
          перезавантажать себе самі. При звичайному оновленні даних
          чіпати не треба. */
-      page: 22,
+      page: 23,
       files: [
         "config.js",
         "tex.js",
@@ -54,6 +54,7 @@
         "himiya.js",
         "nimetska.js",
         "ispanska.js",
+        "francuzka.js",
         "app.js"
       ]
     };
@@ -254,6 +255,15 @@
         <span class="tile-text">
           <span class="tile-title">Іспанська мова</span>
           <span class="tile-sub">Дієслова · ser/estar · Граматика</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+
+      <button class="tile" data-go="francuzka">
+        <span class="tile-icon">🇫🇷</span>
+        <span class="tile-text">
+          <span class="tile-title">Французька мова</span>
+          <span class="tile-sub">Passé composé · Артиклі · Граматика</span>
         </span>
         <span class="tile-arrow">›</span>
       </button>
@@ -1326,6 +1336,72 @@
       <input type="search" id="ispSearch" class="search" placeholder="Пошук за словом або перекладом…" autocomplete="off">
     </header>
     <div class="list" id="ispList"></div>
+  </section>
+
+  <!-- ЕКРАН: ФРАНЦУЗЬКА -->
+  <section class="screen" data-screen="francuzka">
+    <header class="page-head">
+      <h2>Французька мова</h2>
+      <p class="page-sub">Рівень B1 — як на НМТ</p>
+    </header>
+    <nav class="tiles" id="fraBlocks"></nav>
+    <nav class="tiles">
+      <button class="tile" data-go="fra-gram">
+        <span class="tile-icon">🧩</span>
+        <span class="tile-text">
+          <span class="tile-title">Граматика</span>
+          <span class="tile-sub">avoir/être, артиклі, subjonctif</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+      <button class="tile" data-quiz="fra-random">
+        <span class="tile-icon">🎲</span>
+        <span class="tile-text">
+          <span class="tile-title">Усе підряд</span>
+          <span class="tile-sub" id="cntFra"></span>
+        </span>
+      </button>
+      <button class="tile" data-quiz="fra-round">
+        <span class="tile-icon">⏱️</span>
+        <span class="tile-text">
+          <span class="tile-title">Раунд на 10 питань</span>
+          <span class="tile-sub">Із результатом у кінці</span>
+        </span>
+      </button>
+      <button class="tile" data-quiz="fra-mistakes">
+        <span class="tile-icon">🔁</span>
+        <span class="tile-text">
+          <span class="tile-title">Робота над помилками</span>
+          <span class="tile-sub" id="cntFraMistakes"></span>
+        </span>
+      </button>
+      <button class="tile tile-muted" data-go="fra-list">
+        <span class="tile-icon">📋</span>
+        <span class="tile-text">
+          <span class="tile-title">Шпаргалка</span>
+          <span class="tile-sub">Усе списком</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+    </nav>
+  </section>
+
+  <!-- ЕКРАН: ГРАМАТИКА ФРАНЦУЗЬКОЇ -->
+  <section class="screen" data-screen="fra-gram">
+    <header class="page-head">
+      <h2>Граматика</h2>
+      <p class="page-sub">Щоразу нові речення</p>
+    </header>
+    <nav class="tiles" id="fraGramTopics"></nav>
+  </section>
+
+  <!-- ЕКРАН: ШПАРГАЛКА З ФРАНЦУЗЬКОЇ -->
+  <section class="screen" data-screen="fra-list">
+    <header class="page-head">
+      <h2>Французька мова</h2>
+      <input type="search" id="fraSearch" class="search" placeholder="Пошук за словом або перекладом…" autocomplete="off">
+    </header>
+    <div class="list" id="fraList"></div>
   </section>
 
   <!-- ЕКРАН: ГРАМАТИКА -->

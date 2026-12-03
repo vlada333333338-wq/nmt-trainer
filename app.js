@@ -66,6 +66,10 @@
   var ISP_B    = window.DATA_ISP_BLOKY  || [];
   var ISP_O    = window.DATA_ISP_ONLY   || {};
   var ISP_G    = window.ISP_GRAMATYKA   || null;
+  var FRA      = window.DATA_FRA        || [];
+  var FRA_B    = window.DATA_FRA_BLOKY  || [];
+  var FRA_O    = window.DATA_FRA_ONLY   || {};
+  var FRA_G    = window.FRA_GRAMATYKA   || null;
   var TX       = window.TeX || { render: function (s) { return esc(s); } };
 
   // Дати розкладаємо в один плоский список, щоб мати наскрізні номери
@@ -87,13 +91,13 @@
     //   letters — завжди літери
     //   words   — завжди ціле слово з виділеною голосною
     opts: { nagMode: "auto" },
-    mistakes: { nag: [], frz: [], dat: [], per: [], pam: [], fml: [], eng: [], phr: [], idi: [], bio: [], geo: [], lit: [], fiz: [], him: [], nim: [], isp: [] },
+    mistakes: { nag: [], frz: [], dat: [], per: [], pam: [], fml: [], eng: [], phr: [], idi: [], bio: [], geo: [], lit: [], fiz: [], him: [], nim: [], isp: [], fra: [] },
     stats: { answered: 0, correct: 0, bestStreak: 0 }
   };
 
   // Хмара Telegram дозволяє максимум 4096 символів на один ключ, тому прогрес
   // розкладаємо по окремих ключах: налаштування + список помилок кожного розділу.
-  var CLOUD_BUCKETS = ["nag", "frz", "dat", "per", "pam", "fml", "eng", "phr", "idi", "bio", "geo", "lit", "fiz", "him", "nim", "isp"];
+  var CLOUD_BUCKETS = ["nag", "frz", "dat", "per", "pam", "fml", "eng", "phr", "idi", "bio", "geo", "lit", "fiz", "him", "nim", "isp", "fra"];
   var MAX_MISTAKES = 300;   // із запасом уміщається в 4096 символів
 
   var Store = {
@@ -1574,6 +1578,40 @@
                             { text: "—", correct: false }, { text: "—", correct: false }] };
   }
 
+  /* ---------- ФРАНЦУЗЬКА ---------- */
+
+  var SET_FRA = makeSet(FRA, FRA_B, {
+    verb: "Який passé composé?",
+    rod:  "Якого роду це слово?",
+    pry:  "Який прийменник?",
+    vyr:  "Що означає вираз?",
+    dru:  "Що насправді означає слово?"
+  }, {
+    verb: "Яке це дієслово?",
+    rod:  "Яке з цих слів такого роду?",
+    pry:  "Де потрібен цей прийменник?",
+    vyr:  "Який це вираз?",
+    dru:  "Яке слово це означає?"
+  }, FRA_O);
+
+  function makeFraQuestion(idx, depth) { return makeSetQuestion(SET_FRA, idx, depth); }
+
+  function fraGramGens(topicId) {
+    if (!FRA_G) return [];
+    if (topicId === "all") return FRA_G.all;
+    for (var i = 0; i < FRA_G.topics.length; i++) {
+      if (FRA_G.topics[i].id === topicId) return FRA_G.topics[i].gens;
+    }
+    return FRA_G.all;
+  }
+
+  function makeFraGramQuestion(topicId) {
+    var q = FRA_G ? FRA_G.makeFrom(fraGramGens(topicId)) : null;
+    return q || { key: "fg", label: "Питання не склалося", text: "Спробуй ще раз.",
+                  options: [{ text: "Далі", correct: true }, { text: "—", correct: false },
+                            { text: "—", correct: false }, { text: "—", correct: false }] };
+  }
+
   function makeHimZadQuestion(topicId) {
     var q = HIM_Z ? HIM_Z.makeFrom(himZadGens(topicId)) : null;
     return q || { key: "hz", label: "Задача не склалася", text: "Спробуй ще раз.",
@@ -2013,6 +2051,10 @@
       ISP.length + " " + plural(ISP.length, "позиція", "позиції", "позицій") +
       " · " + ISP_B.length + " " + plural(ISP_B.length, "блок", "блоки", "блоків"));
 
+    setText("cntFra",
+      FRA.length + " " + plural(FRA.length, "позиція", "позиції", "позицій") +
+      " · " + FRA_B.length + " " + plural(FRA_B.length, "блок", "блоки", "блоків"));
+
     var M = Store.state.mistakes;
     setMistakeLabel("cntNagMistakes", M.nag.length, "слово", "слова", "слів");
     setMistakeLabel("cntFrzMistakes", M.frz.length, "вираз", "вирази", "виразів");
@@ -2029,6 +2071,7 @@
     setMistakeLabel("cntHimMistakes", (M.him || []).length, "позиція", "позиції", "позицій");
     setMistakeLabel("cntNimMistakes", (M.nim || []).length, "позиція", "позиції", "позицій");
     setMistakeLabel("cntIspMistakes", (M.isp || []).length, "позиція", "позиції", "позицій");
+    setMistakeLabel("cntFraMistakes", (M.fra || []).length, "позиція", "позиції", "позицій");
   }
 
   // Telegram тримає index.html у кеші довго, тому новий app.js може
@@ -2397,6 +2440,12 @@
 
   function renderIspList(filter) { renderSetList(SET_ISP, "ispList", filter); }
 
+  function renderFraBlocks() {
+    renderSetBlocks(SET_FRA, "fraBlocks", "fra", makeFraQuestion);
+  }
+
+  function renderFraList(filter) { renderSetList(SET_FRA, "fraList", filter); }
+
   // Граматика німецької та іспанської влаштована однаково: теми, «усе
   // підряд» і раунд на 10 питань. Тому малює їх одна функція.
   function renderLangGram(gram, boxId, mode, make) {
@@ -2440,6 +2489,10 @@
 
   function renderIspGramTopics() {
     renderLangGram(ISP_G, "ispGramTopics", "isp", makeIspGramQuestion);
+  }
+
+  function renderFraGramTopics() {
+    renderLangGram(FRA_G, "fraGramTopics", "fra", makeFraGramQuestion);
   }
 
   function renderNimGramTopics() {
@@ -2929,6 +2982,9 @@
       if (target === "ispanska") renderIspBlocks();
       if (target === "isp-gram") renderIspGramTopics();
       if (target === "isp-list") renderIspList("");
+      if (target === "francuzka") renderFraBlocks();
+      if (target === "fra-gram") renderFraGramTopics();
+      if (target === "fra-list") renderFraList("");
         if (target === "settings") renderSettings();
         go(target);
       });
@@ -3065,6 +3121,14 @@
             if (!(Store.state.mistakes.isp || []).length) { alert("Помилок поки немає — спершу потренуйся."); return; }
             startQuiz({ mode: "isp", make: makeIspQuestion, pool: Store.state.mistakes.isp.slice() }); break;
 
+          case "fra-random":
+            startQuiz({ mode: "fra", make: makeFraQuestion, pool: all(FRA), endless: true }); break;
+          case "fra-round":
+            startQuiz({ mode: "fra", make: makeFraQuestion, pool: all(FRA), limit: 10 }); break;
+          case "fra-mistakes":
+            if (!(Store.state.mistakes.fra || []).length) { alert("Помилок поки немає — спершу потренуйся."); return; }
+            startQuiz({ mode: "fra", make: makeFraQuestion, pool: Store.state.mistakes.fra.slice() }); break;
+
           case "gph-round":
             startQuiz({
               mode: "gph", make: makeGraphQuestion,
@@ -3121,6 +3185,7 @@
     onInput("himSearch", function (e) { renderHimList(e.target.value); });
     onInput("nimSearch", function (e) { renderNimList(e.target.value); });
     onInput("ispSearch", function (e) { renderIspList(e.target.value); });
+    onInput("fraSearch", function (e) { renderFraList(e.target.value); });
 
     bindWheels();
 
