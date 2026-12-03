@@ -24,6 +24,9 @@
   var IDI      = window.DATA_IDIOMS     || [];
   var BIO      = window.DATA_BIO        || [];
   var BIO_B    = window.DATA_BIO_BLOKY  || [];
+  var GEO      = window.DATA_GEO        || [];
+  var GEO_B    = window.DATA_GEO_BLOKY  || [];
+  var GEO_Z    = window.GEO_ZADACHI     || null;
   var TX       = window.TeX || { render: function (s) { return esc(s); } };
 
   // Дати розкладаємо в один плоский список, щоб мати наскрізні номери
@@ -45,13 +48,13 @@
     //   letters — завжди літери
     //   words   — завжди ціле слово з виділеною голосною
     opts: { nagMode: "auto" },
-    mistakes: { nag: [], frz: [], dat: [], per: [], pam: [], fml: [], eng: [], phr: [], idi: [], bio: [] },
+    mistakes: { nag: [], frz: [], dat: [], per: [], pam: [], fml: [], eng: [], phr: [], idi: [], bio: [], geo: [] },
     stats: { answered: 0, correct: 0, bestStreak: 0 }
   };
 
   // Хмара Telegram дозволяє максимум 4096 символів на один ключ, тому прогрес
   // розкладаємо по окремих ключах: налаштування + список помилок кожного розділу.
-  var CLOUD_BUCKETS = ["nag", "frz", "dat", "per", "pam", "fml", "eng", "phr", "idi", "bio"];
+  var CLOUD_BUCKETS = ["nag", "frz", "dat", "per", "pam", "fml", "eng", "phr", "idi", "bio", "geo"];
   var MAX_MISTAKES = 300;   // із запасом уміщається в 4096 символів
 
   var Store = {
@@ -1199,6 +1202,100 @@
              answerHtml: "<b>" + esc(it.n) + "</b> — " + esc(it.f), reveal: note };
   }
 
+  /* ---------- ГЕОГРАФІЯ ---------- */
+
+  function geoPool(b) {
+    return GEO.filter(function (x) { return x.b === b; });
+  }
+
+  function geoBlockTitle(b) {
+    for (var i = 0; i < GEO_B.length; i++) if (GEO_B[i].id === b) return GEO_B[i].title;
+    return "Географія";
+  }
+
+  function geoGroup(x) { return x.g || ""; }
+
+  // Варіанти беремо з того самого блоку і тієї самої групи: на питання про
+  // вершину всі чотири відповіді мають бути вершинами. Довжину правильної
+  // відповіді серед інших тягнемо жеребом — тією самою bioBalance, що й у
+  // біології, щоб довжина рядка нічого не підказувала.
+  function geoOthers(it, field, count, opts) {
+    opts = opts || {};
+    var pool = geoPool(it.b).filter(function (x) {
+      if (x === it || !x[field]) return false;
+      if (opts.notSame && x[opts.notSame] === it[opts.notSame]) return false;
+      return true;
+    });
+    var wide = pickDistractors([pool], it, field, count + 6, opts.group);
+    return bioBalance(it[field], wide, count);
+  }
+
+  var GEO_NF = {
+    term: "Що означає термін?",
+    rel:  "Чим відомий цей об'єкт?",
+    vod:  "Чим відомий цей об'єкт?",
+    zon:  "Чим характерна?",
+    rek:  "Чим відоме?",
+    kra:  "Яка столиця?",
+    nas:  "Що означає термін?"
+  };
+
+  var GEO_FN = {
+    term: "Який це термін?",
+    rel:  "Про що йдеться?",
+    vod:  "Про що йдеться?",
+    zon:  "Про що йдеться?",
+    rek:  "Про що йдеться?",
+    kra:  "Яка це країна?",
+    nas:  "Який це термін?"
+  };
+
+  function makeGeoQuestion(idx, depth) {
+    var it = GEO[idx];
+    var d = depth || 0;
+    var note = it.t || "";
+    var full = "<b>" + esc(it.n) + "</b> — " + esc(it.f);
+
+    // Зворотне питання не ставимо там, де таку саму відповідь дає ще один
+    // запис: інакше правильних відповідей було б дві.
+    var sameF = geoPool(it.b).filter(function (x) { return x !== it && x.f === it.f; });
+    var toName = !sameF.length;
+
+    var kind = (toName && d < 6 && Math.random() < 0.45) ? "fn" : "nf";
+
+    if (kind === "fn") {
+      var o2 = buildOpts(it.n, geoOthers(it, "n", 3, { notSame: "f", group: geoGroup }));
+      if (!o2) return makeGeoQuestion(idx, d + 1);
+      return { key: idx, label: GEO_FN[it.b] || "Що це?", text: it.f, options: o2,
+               answerHtml: full, reveal: note };
+    }
+
+    // Для країн із кількома столицями відволікачі виписані в даних: вони
+    // мають бути такої самої будови, а в групі «три столиці» країна одна.
+    var wrong = it.d ? shuffle(it.d).slice(0, 3)
+                     : geoOthers(it, "f", 3, { group: geoGroup });
+    var o = buildOpts(it.f, wrong);
+    if (!o) return makeGeoQuestion(idx, d + 1);
+    return { key: idx, label: GEO_NF[it.b] || "Що це?", prompt: esc(it.n),
+             options: o, answerHtml: full, reveal: note };
+  }
+
+  function geoZadGens(topicId) {
+    if (!GEO_Z) return [];
+    if (topicId === "all") return GEO_Z.all;
+    for (var i = 0; i < GEO_Z.topics.length; i++) {
+      if (GEO_Z.topics[i].id === topicId) return GEO_Z.topics[i].gens;
+    }
+    return GEO_Z.all;
+  }
+
+  function makeGeoZadQuestion(topicId) {
+    var q = GEO_Z ? GEO_Z.makeFrom(geoZadGens(topicId)) : null;
+    return q || { key: "gz", label: "Задача не склалася", text: "Спробуй ще раз.",
+                  options: [{ text: "Далі", correct: true }, { text: "—", correct: false },
+                            { text: "—", correct: false }, { text: "—", correct: false }] };
+  }
+
   /* ---------- ГРАМАТИКА АНГЛІЙСЬКОЇ ---------- */
 
   function gramGens(topicId) {
@@ -1600,6 +1697,10 @@
       BIO.length + " " + plural(BIO.length, "термін", "терміни", "термінів") +
       " · " + BIO_B.length + " " + plural(BIO_B.length, "блок", "блоки", "блоків");
 
+    document.getElementById("cntGeo").textContent =
+      GEO.length + " " + plural(GEO.length, "\u043f\u043e\u0437\u0438\u0446\u0456\u044f", "\u043f\u043e\u0437\u0438\u0446\u0456\u0457", "\u043f\u043e\u0437\u0438\u0446\u0456\u0439") +
+      " \u00b7 " + GEO_B.length + " " + plural(GEO_B.length, "\u0431\u043b\u043e\u043a", "\u0431\u043b\u043e\u043a\u0438", "\u0431\u043b\u043e\u043a\u0456\u0432");
+
     var M = Store.state.mistakes;
     setMistakeLabel("cntNagMistakes", M.nag.length, "слово", "слова", "слів");
     setMistakeLabel("cntFrzMistakes", M.frz.length, "вираз", "вирази", "виразів");
@@ -1610,6 +1711,7 @@
     setMistakeLabel("cntPhrMistakes", (M.phr || []).length, "вираз", "вирази", "виразів");
     setMistakeLabel("cntIdiMistakes", (M.idi || []).length, "вираз", "вирази", "виразів");
     setMistakeLabel("cntBioMistakes", (M.bio || []).length, "термін", "терміни", "термінів");
+    setMistakeLabel("cntGeoMistakes", (M.geo || []).length, "позиція", "позиції", "позицій");
   }
 
   function setMistakeLabel(id, n, one, few, many) {
@@ -1924,6 +2026,96 @@
     });
 
     if (!box.children.length) box.innerHTML = '<p class="page-sub">Нічого не знайшлося.</p>';
+  }
+
+  function renderGeoBlocks() {
+    var box = document.getElementById("geoBlocks");
+    box.innerHTML = "";
+
+    GEO_B.forEach(function (bl) {
+      var keys = [];
+      GEO.forEach(function (x, i) { if (x.b === bl.id) keys.push(i); });
+      if (!keys.length) return;
+
+      var b = document.createElement("button");
+      b.className = "tile";
+      b.type = "button";
+      b.innerHTML =
+        '<span class="tile-icon">' + bl.icon + '</span><span class="tile-text">' +
+        '<span class="tile-title">' + esc(bl.title) + '</span>' +
+        '<span class="tile-sub">' + esc(bl.sub) + " \u00b7 " + keys.length + '</span></span>';
+      b.addEventListener("click", function () {
+        haptic("tap");
+        startQuiz({ mode: "geo", make: makeGeoQuestion, pool: keys, endless: true });
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function renderGeoZadTopics() {
+    var box = document.getElementById("geoZadTopics");
+    box.innerHTML = "";
+    if (!GEO_Z) return;
+
+    GEO_Z.topics.forEach(function (t) {
+      var b = document.createElement("button");
+      b.className = "tile";
+      b.type = "button";
+      b.innerHTML =
+        '<span class="tile-icon">' + t.icon + '</span><span class="tile-text">' +
+        '<span class="tile-title">' + esc(t.title) + '</span>' +
+        '<span class="tile-sub">Задачі без кінця</span></span>';
+      b.addEventListener("click", function () {
+        haptic("tap");
+        startQuiz({ mode: "geo", make: makeGeoZadQuestion, pool: [t.id],
+                    generated: true, endless: true });
+      });
+      box.appendChild(b);
+    });
+
+    var all = document.createElement("button");
+    all.className = "tile";
+    all.type = "button";
+    all.innerHTML =
+      '<span class="tile-icon">\uD83C\uDFB2</span><span class="tile-text">' +
+      '<span class="tile-title">Усе підряд</span>' +
+      '<span class="tile-sub">Задачі з усіх тем</span></span>';
+    all.addEventListener("click", function () {
+      haptic("tap");
+      startQuiz({ mode: "geo", make: makeGeoZadQuestion, pool: ["all"],
+                  generated: true, endless: true });
+    });
+    box.appendChild(all);
+  }
+
+  function renderGeoList(filter) {
+    var box = document.getElementById("geoList");
+    var f = (filter || "").trim().toLowerCase();
+    box.innerHTML = "";
+
+    GEO_B.forEach(function (bl) {
+      var items = GEO.filter(function (x) {
+        if (x.b !== bl.id) return false;
+        if (!f) return true;
+        return (x.n + " " + x.f).toLowerCase().indexOf(f) >= 0;
+      });
+      if (!items.length) return;
+
+      var h = document.createElement("p");
+      h.className = "list-head";
+      h.textContent = bl.icon + " " + bl.title;
+      box.appendChild(h);
+
+      items.forEach(function (it) {
+        var el = document.createElement("div");
+        el.className = "list-item";
+        el.innerHTML = "<b>" + esc(it.n) + "</b><span>" + esc(it.f) + "</span>" +
+          (it.t ? '<span class="dsl-note">' + esc(it.t) + "</span>" : "");
+        box.appendChild(el);
+      });
+    });
+
+    if (!box.children.length) box.innerHTML = '<p class="page-sub">\u041d\u0456\u0447\u043e\u0433\u043e \u043d\u0435 \u0437\u043d\u0430\u0439\u0448\u043b\u043e\u0441\u044f.</p>';
   }
 
   function renderDslList(filter) {
@@ -2268,6 +2460,9 @@
         if (target === "idi-list") renderIdiList("");
       if (target === "biol") renderBioBlocks();
       if (target === "bio-list") renderBioList("");
+      if (target === "geogr") renderGeoBlocks();
+      if (target === "geo-zad") renderGeoZadTopics();
+      if (target === "geo-list") renderGeoList("");
         if (target === "settings") renderSettings();
         go(target);
       });
@@ -2354,6 +2549,14 @@
             if (!(Store.state.mistakes.bio || []).length) { alert("Помилок поки немає — спершу потренуйся."); return; }
             startQuiz({ mode: "bio", make: makeBioQuestion, pool: Store.state.mistakes.bio.slice() }); break;
 
+          case "geo-random":
+            startQuiz({ mode: "geo", make: makeGeoQuestion, pool: all(GEO), endless: true }); break;
+          case "geo-round":
+            startQuiz({ mode: "geo", make: makeGeoQuestion, pool: all(GEO), limit: 10 }); break;
+          case "geo-mistakes":
+            if (!(Store.state.mistakes.geo || []).length) { alert("Помилок поки немає — спершу потренуйся."); return; }
+            startQuiz({ mode: "geo", make: makeGeoQuestion, pool: Store.state.mistakes.geo.slice() }); break;
+
           case "gph-round":
             startQuiz({
               mode: "gph", make: makeGraphQuestion,
@@ -2411,6 +2614,9 @@
     });
     document.getElementById("bioSearch").addEventListener("input", function (e) {
       renderBioList(e.target.value);
+    });
+    document.getElementById("geoSearch").addEventListener("input", function (e) {
+      renderGeoList(e.target.value);
     });
 
     bindWheels();

@@ -27,7 +27,7 @@
        візьме запасні значення нижче і все одно запрацює.                 */
 
     var FALLBACK = {
-      v: 14,
+      v: 15,
       files: [
         "config.js",
         "tex.js",
@@ -43,6 +43,7 @@
         "gramatyka.js",
         "vyrazy.js",
         "biologiya.js",
+        "geografiya.js",
         "app.js"
       ]
     };
@@ -168,6 +169,15 @@
         <span class="tile-text">
           <span class="tile-title">Біологія</span>
           <span class="tile-sub">Терміни і функції · 8 блоків</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+
+      <button class="tile" data-go="geogr">
+        <span class="tile-icon">🗺️</span>
+        <span class="tile-text">
+          <span class="tile-title">Географія</span>
+          <span class="tile-sub">Україна, світ, задачі</span>
         </span>
         <span class="tile-arrow">›</span>
       </button>
@@ -842,6 +852,72 @@
       <input type="search" id="bioSearch" class="search" placeholder="Пошук за назвою або функцією…" autocomplete="off">
     </header>
     <div class="list" id="bioList"></div>
+  </section>
+
+  <!-- ЕКРАН: ГЕОГРАФІЯ -->
+  <section class="screen" data-screen="geogr">
+    <header class="page-head">
+      <h2>Географія</h2>
+      <p class="page-sub">Кожен блок окремо, задачі рахуються на ходу</p>
+    </header>
+    <nav class="tiles" id="geoBlocks"></nav>
+    <nav class="tiles">
+      <button class="tile" data-go="geo-zad">
+        <span class="tile-icon">🧮</span>
+        <span class="tile-text">
+          <span class="tile-title">Задачі</span>
+          <span class="tile-sub">Масштаб, координати, час, демографія</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+      <button class="tile" data-quiz="geo-random">
+        <span class="tile-icon">🎲</span>
+        <span class="tile-text">
+          <span class="tile-title">Усе підряд</span>
+          <span class="tile-sub" id="cntGeo"></span>
+        </span>
+      </button>
+      <button class="tile" data-quiz="geo-round">
+        <span class="tile-icon">⏱️</span>
+        <span class="tile-text">
+          <span class="tile-title">Раунд на 10 питань</span>
+          <span class="tile-sub">Із результатом у кінці</span>
+        </span>
+      </button>
+      <button class="tile" data-quiz="geo-mistakes">
+        <span class="tile-icon">🔁</span>
+        <span class="tile-text">
+          <span class="tile-title">Робота над помилками</span>
+          <span class="tile-sub" id="cntGeoMistakes"></span>
+        </span>
+      </button>
+      <button class="tile tile-muted" data-go="geo-list">
+        <span class="tile-icon">📋</span>
+        <span class="tile-text">
+          <span class="tile-title">Шпаргалка</span>
+          <span class="tile-sub">Усе списком</span>
+        </span>
+        <span class="tile-arrow">›</span>
+      </button>
+    </nav>
+  </section>
+
+  <!-- ЕКРАН: ЗАДАЧІ З ГЕОГРАФІЇ -->
+  <section class="screen" data-screen="geo-zad">
+    <header class="page-head">
+      <h2>Задачі</h2>
+      <p class="page-sub">Щоразу нові числа, тому завдання не закінчуються</p>
+    </header>
+    <nav class="tiles" id="geoZadTopics"></nav>
+  </section>
+
+  <!-- ЕКРАН: ШПАРГАЛКА З ГЕОГРАФІЇ -->
+  <section class="screen" data-screen="geo-list">
+    <header class="page-head">
+      <h2>Географія</h2>
+      <input type="search" id="geoSearch" class="search" placeholder="Пошук за назвою…" autocomplete="off">
+    </header>
+    <div class="list" id="geoList"></div>
   </section>
 
   <!-- ЕКРАН: ГРАМАТИКА -->
